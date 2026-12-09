@@ -1,6 +1,6 @@
 import { API_URL } from './config';
 
-// O plano grátis da API 'dorme' e leva ~1 min para acordar: espera até 75 s.
+// Tempo máximo de espera por resposta da API (folga para conexões lentas no celular).
 const TEMPO_LIMITE_MS = 75000;
 
 export class ErroApi extends Error {
@@ -49,7 +49,7 @@ export async function api<T>(caminho: string, { metodo = 'GET', corpo, token }: 
   return dados as T;
 }
 
-/** Acorda a API em segundo plano (ex.: ao abrir a tela de login). Ignora erros. */
+/** Chamada leve à API em segundo plano (ex.: ao abrir a tela de login), para a 1ª resposta vir mais rápido. Ignora erros. */
 export function acordarServidor(): void {
   fetch(`${API_URL}/health`).catch(() => {});
 }

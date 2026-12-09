@@ -9,7 +9,6 @@ import { temaAtual } from '@/lib/tema';
 
 const claro = {
   primaria: '#1766E0',
-  primariaEscura: '#0F4FB8',
   primariaClara: '#E3EEFD',
   fundo: '#F1F4F9',
   cartao: '#FFFFFF',
@@ -32,7 +31,6 @@ const claro = {
 
 const escuro: typeof claro = {
   primaria: '#7C5CFF', // violeta (texto branco sobre ela: contraste AA)
-  primariaEscura: '#5B3FE0',
   primariaClara: '#251F55',
   fundo: '#0A0D24',
   cartao: '#141938',

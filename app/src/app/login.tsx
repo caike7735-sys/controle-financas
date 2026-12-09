@@ -20,7 +20,7 @@ export default function Login() {
   const [demorando, setDemorando] = useState(false);
   const timerDemora = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Acorda a API enquanto a pessoa digita (o plano grátis 'dorme' sem uso).
+  // Já faz a 1ª chamada à API enquanto a pessoa digita (deixa o login mais rápido).
   useEffect(() => {
     acordarServidor();
     return () => {
