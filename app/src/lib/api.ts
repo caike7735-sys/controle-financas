@@ -1,5 +1,8 @@
 import { API_URL } from './config';
 
+// O plano grátis da API 'dorme' e leva ~1 min para acordar: espera até 75 s.
+const TEMPO_LIMITE_MS = 75000;
+
 export class ErroApi extends Error {
   /** status 0 = sem conexão com o servidor */
   constructor(public status: number, mensagem: string) {
@@ -15,7 +18,7 @@ interface Opcoes {
 
 export async function api<T>(caminho: string, { metodo = 'GET', corpo, token }: Opcoes = {}): Promise<T> {
   const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), 15000);
+  const limite = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
   let resposta: Response;
   try {
     resposta = await fetch(`${API_URL}${caminho}`, {
@@ -44,4 +47,9 @@ export async function api<T>(caminho: string, { metodo = 'GET', corpo, token }: 
     throw new ErroApi(resposta.status, mensagem);
   }
   return dados as T;
+}
+
+/** Acorda a API em segundo plano (ex.: ao abrir a tela de login). Ignora erros. */
+export function acordarServidor(): void {
+  fetch(`${API_URL}/health`).catch(() => {});
 }

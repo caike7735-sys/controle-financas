@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao, Campo, Cartao, cores, MensagemErro } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
-import { ErroApi } from '@/lib/api';
+import { acordarServidor, ErroApi } from '@/lib/api';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -17,6 +17,16 @@ export default function Login() {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [demorando, setDemorando] = useState(false);
+  const timerDemora = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Acorda a API enquanto a pessoa digita (o plano grátis 'dorme' sem uso).
+  useEffect(() => {
+    acordarServidor();
+    return () => {
+      if (timerDemora.current) clearTimeout(timerDemora.current);
+    };
+  }, []);
 
   async function enviar() {
     const e = email.trim().toLowerCase();
@@ -27,12 +37,15 @@ export default function Login() {
 
     setErro(null);
     setEnviando(true);
+    timerDemora.current = setTimeout(() => setDemorando(true), 5000);
     try {
       if (modoCadastro) await cadastrar(nome.trim(), e, senha);
       else await entrar(e, senha);
     } catch (err) {
       setErro(err instanceof ErroApi ? err.message : 'Não foi possível continuar. Tente novamente.');
     } finally {
+      if (timerDemora.current) clearTimeout(timerDemora.current);
+      setDemorando(false);
       setEnviando(false);
     }
   }
@@ -60,6 +73,9 @@ export default function Login() {
               autoComplete={modoCadastro ? 'new-password' : 'current-password'} onSubmitEditing={enviar}
             />
             <MensagemErro texto={erro} />
+            {demorando && (
+              <Text style={s.aviso}>Acordando o servidor… na primeira vez do dia pode levar até 1 minuto.</Text>
+            )}
             <Botao titulo={modoCadastro ? 'Criar conta' : 'Entrar'} onPress={enviar} carregando={enviando} />
           </Cartao>
 
@@ -90,6 +106,7 @@ const s = StyleSheet.create({
   conteudo: { flexGrow: 1, justifyContent: 'center', padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
   titulo: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
   subtitulo: { fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginTop: 6, marginBottom: 24 },
+  aviso: { color: cores.textoSuave, fontSize: 13, marginBottom: 12, textAlign: 'center' },
   alternar: { padding: 16, alignItems: 'center' },
   alternarTexto: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });
