@@ -185,3 +185,21 @@ def test_limite_de_cadastros_por_ip(client):
         registrar(client, email=f"u{i}@teste.com")
     r = client.post("/auth/registrar", json={"nome": "X", "email": "x@teste.com", "senha": "senha12345"})
     assert r.status_code == 429
+
+
+def test_url_do_turso(monkeypatch):
+    from app.database import montar_url
+
+    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://financas-eu.aws-us-west-2.turso.io")
+    monkeypatch.setenv("TURSO_AUTH_TOKEN", "abc.def/ghi")
+    url, remoto = montar_url()
+    assert remoto is True
+    assert url == "sqlite+libsql://financas-eu.aws-us-west-2.turso.io/?authToken=abc.def%2Fghi&secure=true"
+
+    monkeypatch.delenv("TURSO_AUTH_TOKEN")
+    import pytest as _pytest
+    with _pytest.raises(RuntimeError):
+        montar_url()
+
+    monkeypatch.delenv("TURSO_DATABASE_URL")
+    assert montar_url() == ("sqlite:///./financas.db", False)

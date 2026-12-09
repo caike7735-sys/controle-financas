@@ -1,25 +1,34 @@
+"""Conexão com o banco.
+
+- Desenvolvimento: SQLite local (financas.db).
+- Produção: Turso (SQLite na nuvem / libSQL) via TURSO_DATABASE_URL + TURSO_AUTH_TOKEN.
+"""
 import os
+from urllib.parse import quote, urlsplit
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
-def _normalizar_url(url: str) -> str:
-    """Aceita URLs do Neon/Render (postgres:// ou postgresql://) e usa o driver psycopg 3."""
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
-    if url.startswith("postgresql://"):
-        url = "postgresql+psycopg://" + url[len("postgresql://"):]
-    return url
+def montar_url() -> tuple[str, bool]:
+    """Retorna (url do SQLAlchemy, é_banco_remoto)."""
+    turso = os.getenv("TURSO_DATABASE_URL", "").strip()
+    if turso:
+        # libsql://<banco>-<org>.turso.io  ->  sqlite+libsql://<host>/?authToken=...&secure=true
+        host = urlsplit(turso if "://" in turso else f"libsql://{turso}").netloc
+        token = os.getenv("TURSO_AUTH_TOKEN", "").strip()
+        if not host or not token:
+            raise RuntimeError("Defina TURSO_DATABASE_URL e TURSO_AUTH_TOKEN")
+        return f"sqlite+libsql://{host}/?authToken={quote(token, safe='')}&secure=true", True
+    return os.getenv("DATABASE_URL", "sqlite:///./financas.db"), False
 
 
-DATABASE_URL = _normalizar_url(os.getenv("DATABASE_URL", "sqlite:///./financas.db"))
-E_SQLITE = DATABASE_URL.startswith("sqlite")
+DATABASE_URL, BANCO_REMOTO = montar_url()
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if E_SQLITE else {},
-    pool_pre_ping=not E_SQLITE,  # reconecta se o Postgres (Neon) encerrar conexões ociosas
+    connect_args={"check_same_thread": False},
+    pool_pre_ping=BANCO_REMOTO,  # reconecta se a conexão com o Turso cair
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 

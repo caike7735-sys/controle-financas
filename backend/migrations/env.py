@@ -1,10 +1,9 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
 
 from app import models  # noqa: F401  (registra as tabelas no metadata)
-from app.database import DATABASE_URL, Base
+from app.database import DATABASE_URL, Base, engine
 
 config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
@@ -28,10 +27,8 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    conectavel = engine_from_config(
-        config.get_section(config.config_ini_section, {}), prefix="sqlalchemy.", poolclass=pool.NullPool
-    )
-    with conectavel.connect() as conexao:
+    # Usa a mesma conexão da API (inclui o driver e o token do Turso).
+    with engine.connect() as conexao:
         context.configure(
             connection=conexao,
             target_metadata=target_metadata,

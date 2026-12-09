@@ -4,15 +4,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .database import E_SQLITE, Base, engine
+from .database import BANCO_REMOTO, Base, engine
 from .routers import auth, categorias, sync, transacoes
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Desenvolvimento (SQLite): cria as tabelas direto.
-    # Produção (Postgres): as tabelas vêm das migrações (alembic upgrade head no deploy).
-    if E_SQLITE:
+    # Desenvolvimento (SQLite local): cria as tabelas direto.
+    # Produção (Turso): as tabelas vêm das migrações (alembic upgrade head no deploy).
+    if not BANCO_REMOTO:
         Base.metadata.create_all(bind=engine)
     yield
 
