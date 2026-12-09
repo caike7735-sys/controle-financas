@@ -187,19 +187,22 @@ def test_limite_de_cadastros_por_ip(client):
     assert r.status_code == 429
 
 
-def test_url_do_turso(monkeypatch):
-    from app.database import montar_url
+def test_conexao_do_turso(monkeypatch):
+    import pytest as _pytest
 
-    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://financas-eu.aws-us-west-2.turso.io")
+    from app.database import montar_conexao
+
+    monkeypatch.setenv("TURSO_DATABASE_URL", "libsql://financas-eu.aws-us-east-1.turso.io")
     monkeypatch.setenv("TURSO_AUTH_TOKEN", "abc.def/ghi")
-    url, remoto = montar_url()
+    url, args, remoto = montar_conexao()
     assert remoto is True
-    assert url == "sqlite+libsql://financas-eu.aws-us-west-2.turso.io/?authToken=abc.def%2Fghi&secure=true"
+    assert url == "sqlite+libsql://financas-eu.aws-us-east-1.turso.io/?secure=true"
+    assert args == {"check_same_thread": False, "auth_token": "abc.def/ghi"}
+    assert "abc" not in url  # token nunca vai na URL (evita aparecer em logs)
 
     monkeypatch.delenv("TURSO_AUTH_TOKEN")
-    import pytest as _pytest
     with _pytest.raises(RuntimeError):
-        montar_url()
+        montar_conexao()
 
     monkeypatch.delenv("TURSO_DATABASE_URL")
-    assert montar_url() == ("sqlite:///./financas.db", False)
+    assert montar_conexao() == ("sqlite:///./financas.db", {"check_same_thread": False}, False)
