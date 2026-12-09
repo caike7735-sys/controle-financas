@@ -1,7 +1,8 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { formatarCentavos } from '@/lib/formato';
 import { temaAtual } from '@/lib/tema';
@@ -24,24 +25,30 @@ const claro = {
   receitaGrafico: '#008a17',
   despesaGrafico: '#ec4647',
   neutroGrafico: '#9CA3AF',
+  degradeInicio: '#1766E0',
+  degradeFim: '#0F4FB8',
+  barraNavegacao: '#FFFFFF',
 };
 
 const escuro: typeof claro = {
-  primaria: '#2F6FE4',
-  primariaEscura: '#1F55BD',
-  primariaClara: '#1B2D4D',
-  fundo: '#0B1120',
-  cartao: '#151D2E',
-  texto: '#E6EAF2',
-  textoSuave: '#94A3B8',
-  borda: '#263248',
-  receita: '#4ADE80',
-  despesa: '#F87171',
-  erro: '#F87171',
-  perigo: '#DC2626',
-  receitaGrafico: '#22C55E',
-  despesaGrafico: '#F87171',
-  neutroGrafico: '#64748B',
+  primaria: '#7C5CFF', // violeta (texto branco sobre ela: contraste AA)
+  primariaEscura: '#5B3FE0',
+  primariaClara: '#251F55',
+  fundo: '#0A0D24',
+  cartao: '#141938',
+  texto: '#EEF0FF',
+  textoSuave: '#9AA3C7',
+  borda: '#262C55',
+  receita: '#34D399',
+  despesa: '#FB7185',
+  erro: '#FB7185',
+  perigo: '#E11D48',
+  receitaGrafico: '#34D399',
+  despesaGrafico: '#FB7185',
+  neutroGrafico: '#5B6390',
+  degradeInicio: '#6D28D9', // roxo → azul (cabeçalho, cartão de saldo, botão +)
+  degradeFim: '#2563EB',
+  barraNavegacao: '#0E1230',
 };
 
 export const escuroAtivo = temaAtual === 'escuro';
@@ -126,6 +133,16 @@ export function BotaoExcluir({ onConfirmar, titulo = 'Excluir' }: { onConfirmar:
   );
 }
 
+/** Branco ou escuro, o que tiver mais contraste sobre a cor de fundo (hex #RRGGBB). */
+function textoSobre(fundo: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(fundo.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? '#FFFFFF' : '#0A0D24';
+}
+
 export function Chip({ texto, ativo, onPress, cor = cores.primaria }: {
   texto: string; ativo: boolean; onPress: () => void; cor?: string;
 }) {
@@ -136,13 +153,41 @@ export function Chip({ texto, ativo, onPress, cor = cores.primaria }: {
       onPress={onPress}
       style={[s.chip, ativo && { backgroundColor: cor, borderColor: cor }]}
     >
-      <Text style={[s.chipTexto, ativo && { color: '#FFFFFF' }]}>{texto}</Text>
+      <Text style={[s.chipTexto, ativo && { color: textoSobre(cor) }]}>{texto}</Text>
     </Pressable>
   );
 }
 
 export function Cartao({ children, estilo }: { children: ReactNode; estilo?: ViewStyle }) {
-  return <View style={[s.cartao, estilo]}>{children}</View>;
+  return <View style={[s.cartao, escuroAtivo && s.cartaoBorda, estilo]}>{children}</View>;
+}
+
+/** Fundo em degradê (roxo → azul no tema escuro). Fica atrás do conteúdo do pai. */
+export function Degrade({ raio = 0, inicio = cores.degradeInicio, fim = cores.degradeFim }: {
+  raio?: number; inicio?: string; fim?: string;
+}) {
+  const id = `dg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={inicio} />
+          <Stop offset="1" stopColor={fim} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" rx={raio} ry={raio} fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/** Cartão de destaque em degradê (texto branco), estilo cartão de banco. */
+export function CartaoDestaque({ children, estilo }: { children: ReactNode; estilo?: ViewStyle }) {
+  return (
+    <View style={[s.cartaoDestaque, estilo]}>
+      <Degrade raio={22} />
+      {children}
+    </View>
+  );
 }
 
 /** Barra de progresso (fração 0..1). */
@@ -189,6 +234,11 @@ const s = StyleSheet.create({
   cartao: {
     backgroundColor: cores.cartao, borderRadius: 18, padding: 16, marginBottom: 14,
     shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+  cartaoBorda: { borderWidth: 1, borderColor: cores.borda, shadowColor: '#000000', shadowOpacity: 0.35 },
+  cartaoDestaque: {
+    borderRadius: 22, padding: 18, marginBottom: 14, overflow: 'hidden',
+    shadowColor: cores.degradeInicio, shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.fundo },
   erro: { color: cores.erro, fontSize: 14, marginBottom: 12 },

@@ -4,7 +4,7 @@
  */
 import { reloadAppAsync } from 'expo';
 import * as SecureStore from 'expo-secure-store';
-import { Appearance, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 export type Tema = 'claro' | 'escuro';
 
@@ -20,8 +20,8 @@ function lerPreferencia(): Tema | null {
   }
 }
 
-/** Preferência salva; sem preferência, segue o tema do aparelho. */
-export const temaAtual: Tema = lerPreferencia() ?? (Appearance.getColorScheme() === 'dark' ? 'escuro' : 'claro');
+/** Preferência salva; sem preferência, o padrão é o escuro (visual principal do app). */
+export const temaAtual: Tema = lerPreferencia() ?? 'escuro';
 
 export async function trocarTema(tema: Tema): Promise<void> {
   if (web) {

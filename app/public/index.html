@@ -35,12 +35,12 @@
       }
     </style>
     <script>
-      // Tema escuro: pinta o fundo antes do app carregar (evita "flash" branco).
+      // Tema escuro (padrão): pinta o fundo antes do app carregar (evita "flash" claro).
       try {
         var t = localStorage.getItem('tema');
-        if (t === 'escuro' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
-          document.documentElement.style.backgroundColor = '#0B1120';
-          document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = '#0B1120'; });
+        if (t !== 'claro') {
+          document.documentElement.style.backgroundColor = '#0A0D24';
+          document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = '#0A0D24'; });
         }
       } catch (e) {}
     </script>

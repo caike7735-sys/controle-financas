@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Botao, Campo, Cartao, cores, MensagemErro } from '@/components/ui';
+import { Botao, Campo, Cartao, cores, Degrade, MensagemErro } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { acordarServidor, ErroApi } from '@/lib/api';
 
@@ -52,7 +52,8 @@ export default function Login() {
 
   return (
     <SafeAreaView style={s.tela}>
-      <KeyboardAvoidingView style={s.tela} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Degrade />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
           <View style={s.logo}>
             <Ionicons name="wallet" size={36} color="#FFFFFF" />
@@ -74,7 +75,7 @@ export default function Login() {
             />
             <MensagemErro texto={erro} />
             {demorando && (
-              <Text style={s.aviso}>Acordando o servidor… na primeira vez do dia pode levar até 1 minuto.</Text>
+              <Text style={s.aviso}>Conectando ao servidor… isso pode levar alguns segundos.</Text>
             )}
             <Botao titulo={modoCadastro ? 'Criar conta' : 'Entrar'} onPress={enviar} carregando={enviando} />
           </Cartao>
@@ -98,7 +99,7 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: cores.primaria },
+  tela: { flex: 1, backgroundColor: cores.degradeInicio },
   logo: {
     width: 72, height: 72, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 14,

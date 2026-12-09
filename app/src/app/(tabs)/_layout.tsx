@@ -23,7 +23,7 @@ export default function LayoutAbas() {
           headerShown: false,
           tabBarActiveTintColor: cores.primaria,
           tabBarInactiveTintColor: cores.textoSuave,
-          tabBarStyle: { backgroundColor: cores.cartao, borderTopColor: cores.borda },
+          tabBarStyle: { backgroundColor: cores.barraNavegacao, borderTopColor: cores.borda },
           tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
           sceneStyle: { backgroundColor: cores.fundo },
         }}

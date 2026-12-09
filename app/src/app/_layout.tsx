@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { Carregando, cores, escuroAtivo } from '@/components/ui';
+
+// Telas empilhadas (formulários): no escuro, cabeçalho da cor do fundo; no claro, azul.
+const fundoCabecalho = escuroAtivo ? cores.barraNavegacao : cores.primaria;
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DadosProvider } from '@/contexts/DadosContext';
 
@@ -14,7 +17,7 @@ function Navegacao() {
       <StatusBar style={sessao || escuroAtivo ? "light" : "dark"} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: cores.primaria },
+          headerStyle: { backgroundColor: fundoCabecalho },
           headerTintColor: '#FFFFFF',
           headerTitleStyle: { fontWeight: '700' },
           headerShadowVisible: false,

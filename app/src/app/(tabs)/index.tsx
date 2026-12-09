@@ -8,7 +8,7 @@ import { Cabecalho } from '@/components/Cabecalho';
 import { GraficoBarras } from '@/components/GraficoBarras';
 import { GraficoRosca } from '@/components/GraficoRosca';
 import { ItemTransacao } from '@/components/ItemTransacao';
-import { Cartao, Carregando, cores } from '@/components/ui';
+import { Cartao, CartaoDestaque, Carregando, cores } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
@@ -45,15 +45,15 @@ export default function Inicio() {
         <Carregando />
       ) : (
         <ScrollView style={s.rolagem} contentContainerStyle={s.conteudo}>
-          <Cartao>
+          <CartaoDestaque>
             <Text style={s.ola}>Olá, {sessao?.usuario.nome.split(' ')[0]} 👋</Text>
-            <Text style={s.rotulo}>Saldo do mês</Text>
-            <Text style={[s.saldo, totais.saldo < 0 && { color: cores.despesa }]}>{formatarMoeda(totais.saldo)}</Text>
+            <Text style={s.rotuloDestaque}>Saldo do mês</Text>
+            <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
             <View style={s.totais}>
-              <Total icone="arrow-up" cor={cores.receita} rotulo="Receitas" valor={totais.receitas} />
-              <Total icone="arrow-down" cor={cores.despesa} rotulo="Despesas" valor={totais.despesas} />
+              <Total icone="arrow-up" rotulo="Receitas" valor={totais.receitas} />
+              <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} />
             </View>
-          </Cartao>
+          </CartaoDestaque>
 
           <Cartao>
             <Text style={s.tituloCartao}>Despesas por categoria</Text>
@@ -98,17 +98,16 @@ export default function Inicio() {
   );
 }
 
-function Total({ icone, cor, rotulo, valor }: {
-  icone: 'arrow-up' | 'arrow-down'; cor: string; rotulo: string; valor: number;
-}) {
+/** Receitas/despesas sobre o cartão em degradê (texto branco; seta indica o sentido). */
+function Total({ icone, rotulo, valor }: { icone: 'arrow-up' | 'arrow-down'; rotulo: string; valor: number }) {
   return (
     <View style={s.total}>
-      <View style={[s.totalIcone, { backgroundColor: `${cor}1A` }]}>
-        <Ionicons name={icone} size={18} color={cor} />
+      <View style={s.totalIcone}>
+        <Ionicons name={icone} size={18} color="#FFFFFF" />
       </View>
       <View>
-        <Text style={s.rotulo}>{rotulo}</Text>
-        <Text style={[s.totalValor, { color: cor }]}>{formatarMoeda(valor)}</Text>
+        <Text style={s.rotuloDestaque}>{rotulo}</Text>
+        <Text style={s.totalValor}>{formatarMoeda(valor)}</Text>
       </View>
     </View>
   );
@@ -118,13 +117,16 @@ const s = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
   rolagem: { marginTop: -32 },
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
-  ola: { fontSize: 15, color: cores.textoSuave, marginBottom: 8 },
-  rotulo: { fontSize: 13, color: cores.textoSuave },
-  saldo: { fontSize: 32, fontWeight: '800', color: cores.texto, marginVertical: 4, fontVariant: ['tabular-nums'] },
+  ola: { fontSize: 15, color: 'rgba(255,255,255,0.9)', marginBottom: 8 },
+  rotuloDestaque: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
+  saldo: { fontSize: 34, fontWeight: '800', color: '#FFFFFF', marginVertical: 4, fontVariant: ['tabular-nums'] },
   totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   total: { flexDirection: 'row', alignItems: 'center' },
-  totalIcone: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  totalValor: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  totalIcone: {
+    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 8,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  totalValor: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   tituloCartao: { fontSize: 17, fontWeight: '700', color: cores.texto },
   subtitulo: { fontSize: 12, color: cores.textoSuave, marginTop: 2, marginBottom: 8 },
   linhaTitulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },

@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { StatusSync, useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { MESES } from '@/lib/formato';
-import { cores } from './ui';
+import { cores, Degrade } from './ui';
 
 function infoStatus(status: StatusSync, pendentes: number): { icone: keyof typeof Ionicons.glyphMap; texto: string } {
   if (status === 'sincronizando') return { icone: 'sync', texto: 'Sincronizando…' };
@@ -36,6 +36,7 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
 
   return (
     <View style={[s.cabecalho, { paddingTop: insets.top + 10 }]}>
+      <Degrade />
       <View style={s.linha}>
         {aoVoltar ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={aoVoltar} hitSlop={8} style={s.botaoIcone}>
@@ -76,7 +77,7 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
 }
 
 const s = StyleSheet.create({
-  cabecalho: { backgroundColor: cores.primaria, paddingHorizontal: 12, paddingBottom: 44 },
+  cabecalho: { backgroundColor: cores.degradeInicio, paddingHorizontal: 12, paddingBottom: 44, overflow: 'hidden' },
   linha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mes: { flexDirection: 'row', alignItems: 'center' },
   botaoIcone: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

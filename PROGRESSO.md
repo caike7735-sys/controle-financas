@@ -77,12 +77,19 @@ App pessoal em **React Native (Expo)**, um único código:
 - `versionCode` 2 (novo APK necessário para ver as novidades no Android).
 - Teste local: não usar `CI=1` no `expo start` (desliga a atualização do código).
 
-## 2026-12-09 — Migração Render → Vercel (em andamento)
+## 2026-12-09 — Migração Render → Vercel (concluída)
 - **API:** https://controle-financas-api.vercel.app (projeto Vercel `controle-financas-api`, time `financas-44b6`, região iad1, Python 3.13 via `backend/.python-version`, detectada em `app/main.py`).
 - **PWA:** https://controle-financas-gules.vercel.app (projeto `controle-financas`; `app/vercel.json`: build `npm run build:web`, saída `dist`, rewrite SPA, cache do sw.js/index.html).
-- Root Directory dos projetos: `backend` e `app`. Deploy manual pela raiz do repo (`.vercelignore` na raiz) com `VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` do `.vercel/project.json` de cada pasta. Pendente: conectar o GitHub (instalar o app da Vercel no repo) para deploy automático a cada push.
+- Root Directory dos projetos: `backend` e `app`. Deploy manual pela raiz do repo (`.vercelignore` na raiz) com `VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` do `.vercel/project.json` de cada pasta. GitHub conectado: deploy automático a cada push no `main` (API e PWA).
 - Variáveis (Production): `AMBIENTE`, `PERMITIR_CADASTRO`, `CORS_ORIGINS=http://localhost:8081`, `CORS_ORIGIN_REGEX` (só o domínio do PWA), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` (mesmo do Render → sessões continuam válidas).
 - Mudanças para serverless: migrações Alembic rodam ao iniciar a instância (`_migrar` em `main.py`); limite de tentativas agora no banco (tabela `tentativas`, migração `c8631997fa7d`); IP do cliente via `x-vercel-forwarded-for`.
 - Sem "sono": UptimeRobot deixa de ser necessário.
 - Verificado: /health 200 (~0,9 s a frio), login inexistente 401 (Turso ok, migrações aplicadas), CORS só para o PWA, PWA 200 com SW ativo e bundle apontando para a API da Vercel.
-- Pendente: commit/push, APK novo (versionCode 2, aponta para a Vercel), esposa reinstalar o PWA pelo novo endereço, desligar Render + UptimeRobot, trocar o token do Turso (apareceu em print).
+- Render: serviços controle-financas-api/web apagados e Blueprint "finança" desconectado (o serviço "endemias" é de outro projeto). APK v2 (versionCode 2): build https://expo.dev/accounts/caah988/projects/controle-financas/builds/630f4158-b882-42f4-8d3c-22d491245511
+- Pendente: instalar APK v2, esposa reinstalar o PWA pelo novo endereço, apagar monitor do UptimeRobot, trocar o token do Turso (apareceu em print).
+
+## 2026-12-09 — Visual novo (estilo app de banco escuro, referência do usuário)
+- Tema escuro é o padrão (sem preferência salva): fundo azul-marinho `#0A0D24`, cartões `#141938` com borda, destaque violeta `#7C5CFF`.
+- Degradê roxo→azul (`Degrade`/`CartaoDestaque` em `ui.tsx`, via react-native-svg, sem dependência nova): cabeçalho, cartão de saldo, botão +, login.
+- Chips escolhem texto branco/escuro pelo contraste (`textoSobre`). Tema Claro continua em Mais.
+- APK v2 (sem o visual) cancelado; APK v3 (versionCode 3) com o visual novo.
