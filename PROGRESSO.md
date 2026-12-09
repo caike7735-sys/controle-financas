@@ -51,5 +51,11 @@ App pessoal em **React Native (Expo)**, um único código:
 - Verificado em produção: /health 200, login inexistente 401 (tabelas criadas no Turso), sem token 401, /docs 404, HTTP→HTTPS. Nenhuma conta de teste criada em produção.
 - App: `src/lib/config.ts` usa a API de produção no build final; em dev usa `EXPO_PUBLIC_API_URL` do `app/.env` (já apontando para produção) ou a API local se o .env estiver vazio.
 
-## Próximas etapas (não iniciadas — aguardar autorização)
-4. EAS build (APK) e publicação do PWA.
+## 2026-12-09 — Etapa 4 (em andamento)
+- **PWA publicado:** https://controle-financas-web.onrender.com (site estático no Render, mesmo Blueprint; deploy a cada push).
+  - `app/public/`: `index.html` (meta tags iPhone, manifest, registro do SW), `manifest.json`, `sw.js`, `icons/`.
+  - `npm run build:web` = `expo export --platform web` + `scripts/gerar-sw.js` (grava no SW a lista de todos os arquivos do build → app abre offline desde a 1ª visita; cache versionado por hash).
+  - API: `CORS_ORIGIN_REGEX` libera `controle-financas-web(-sufixo).onrender.com`.
+  - Verificado: PWA carrega, SW ativo (35 arquivos), abre offline (teste local com servidor desligado), login inexistente → "E-mail ou senha inválidos" vindo da API (CORS ok).
+- Ícone próprio (carteira branca no azul) gerado para Android (adaptativo), iOS, favicon e PWA.
+- APK: `app/eas.json` perfil `preview` (buildType apk). Falta: `eas login` (usuário), `eas init`, `eas build -p android --profile preview` (1ª vez interativo: gerar keystore).
