@@ -38,7 +38,7 @@ App pessoal em **React Native (Expo)**, um único código:
 - Cores de categoria: paleta validada (daltonismo) em `src/lib/resumos.ts`, fixa por categoria (ordem do id); a partir da 8ª categoria fica cinza e entra em "Outras".
 - Testado no navegador com dados de exemplo (conta de teste removida depois).
 
-## 2026-12-09 — Etapa 3 (em andamento): preparação para produção
+## 2026-12-09 — Etapa 3 (concluída): API publicada
 - Banco de produção: **Turso** (libSQL) via `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (`app/database.py`). Driver `sqlalchemy-libsql` + `libsql-experimental` só existe até Python 3.13 → Render usa Python 3.13.9; local segue 3.14 + SQLite. Migrações Alembic em `backend/migrations/` (deploy roda `alembic upgrade head`; SQLite local continua com `create_all`).
 - `AMBIENTE=producao`: exige `JWT_SECRET` (≥32), desliga `/docs`. Limite de tentativas: login 5 erros/15 min por conta+IP e 30/15 min por IP; cadastro 5/h por IP (`app/limite.py`).
 - `requirements.txt` (produção) e `requirements-dev.txt` (testes). 9 testes passando.
@@ -46,7 +46,10 @@ App pessoal em **React Native (Expo)**, um único código:
 - Repositório git único na raiz (o `app/.git` vazio do template foi removido). Commit inicial feito; e-mail noreply do GitHub configurado só neste repo.
 - Hospedagem escolhida: API no Render (free, dorme após 15 min, ~1 min para acordar) + banco no Turso (conta do usuário). Teste real do driver libSQL só no deploy (sem Python 3.13 local).
 
+- **Produção:** https://controle-financas-api-10c3.onrender.com (Render, região Virginia; banco Turso `financas`, AWS US East). Repo privado: github.com/caike7735-sys/controle-financas (deploy automático a cada push no `main`).
+- Correção no deploy: token do Turso vai em `connect_args={"auth_token": ...}` (o driver ignora `authToken` na URL).
+- Verificado em produção: /health 200, login inexistente 401 (tabelas criadas no Turso), sem token 401, /docs 404, HTTP→HTTPS. Nenhuma conta de teste criada em produção.
+- App: `src/lib/config.ts` usa a API de produção no build final; em dev usa `EXPO_PUBLIC_API_URL` do `app/.env` (já apontando para produção) ou a API local se o .env estiver vazio.
+
 ## Próximas etapas (não iniciadas — aguardar autorização)
-3. (restante) Enviar para GitHub privado, criar banco no Turso, criar Blueprint no Render, apontar o app para a URL HTTPS.
-   Hospedar API com HTTPS + Postgres (ex.: Render/Railway + Neon/Supabase); Alembic; `PERMITIR_CADASTRO=false` após criar as 2 contas.
 4. EAS build (APK) e publicação do PWA.
