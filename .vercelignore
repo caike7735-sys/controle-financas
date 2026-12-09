@@ -1,0 +1,10 @@
+node_modules
+.venv
+__pycache__
+*.db
+.jwt_secret
+.env*
+.pytest_cache
+app/dist
+app/.expo
+.claude

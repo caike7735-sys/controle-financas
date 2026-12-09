@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import get_db
-from ..security import desvincular_categoria, get_usuario_atual, nova_versao
+from ..security import desvincular_categoria, excluir_movimentos_do_cofre, get_usuario_atual, nova_versao
 
 router = APIRouter(prefix="/sync", tags=["Sincronização"])
 
@@ -60,7 +60,7 @@ def sincronizar(
     db: Session = Depends(get_db),
 ):
     ignorados: list[UUID] = []
-    if dados.categorias or dados.transacoes:
+    if dados.categorias or dados.transacoes or dados.dividas or dados.assinaturas or dados.cofres or dados.movimentos_cofre:
         versao = nova_versao(db, usuario)
         for item in dados.categorias:
             registro = _aplicar(db, models.Categoria, item, usuario.id, versao, ignorados, {"nome": item.nome})
@@ -75,6 +75,40 @@ def sincronizar(
                 "categoria_id": _categoria_valida(db, usuario.id, item.categoria_id),
             }
             _aplicar(db, models.Transacao, item, usuario.id, versao, ignorados, campos)
+        for item in dados.dividas:
+            campos = {
+                "pessoa": item.pessoa.strip(),
+                "descricao": item.descricao.strip(),
+                "valor": item.valor,
+                "tipo": item.tipo.value,
+                "data": item.data,
+            }
+            _aplicar(db, models.Divida, item, usuario.id, versao, ignorados, campos)
+        for item in dados.assinaturas:
+            campos = {
+                "descricao": item.descricao,
+                "valor": item.valor,
+                "tipo": item.tipo.value,
+                "categoria_id": _categoria_valida(db, usuario.id, item.categoria_id),
+                "dia": item.dia,
+                "proximo": item.proximo,
+                "ativa": item.ativa,
+            }
+            _aplicar(db, models.Assinatura, item, usuario.id, versao, ignorados, campos)
+        for item in dados.cofres:
+            campos = {"nome": item.nome, "meta": item.meta}
+            registro = _aplicar(db, models.Cofre, item, usuario.id, versao, ignorados, campos)
+            if registro is not None and registro.excluido:
+                excluir_movimentos_do_cofre(db, usuario.id, item.id, versao)
+        for item in dados.movimentos_cofre:
+            cofre = db.get(models.Cofre, item.cofre_id)
+            if cofre is None or cofre.usuario_id != usuario.id:  # cofre inexistente ou de outro usuário
+                ignorados.append(item.id)
+                continue
+            campos = {"cofre_id": item.cofre_id, "valor": item.valor, "tipo": item.tipo.value, "data": item.data}
+            registro = _aplicar(db, models.MovimentoCofre, item, usuario.id, versao, ignorados, campos)
+            if registro is not None and cofre.excluido:
+                registro.excluido = True
         db.commit()
 
     versao_atual = db.scalar(select(models.Usuario.versao_sync).where(models.Usuario.id == usuario.id))
@@ -93,5 +127,9 @@ def sincronizar(
         reset=reset,
         categorias=_mudancas(models.Categoria),
         transacoes=_mudancas(models.Transacao),
+        dividas=_mudancas(models.Divida),
+        assinaturas=_mudancas(models.Assinatura),
+        cofres=_mudancas(models.Cofre),
+        movimentos_cofre=_mudancas(models.MovimentoCofre),
         ignorados=ignorados,
     )

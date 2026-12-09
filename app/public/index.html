@@ -34,6 +34,16 @@
         flex: 1;
       }
     </style>
+    <script>
+      // Tema escuro: pinta o fundo antes do app carregar (evita "flash" branco).
+      try {
+        var t = localStorage.getItem('tema');
+        if (t === 'escuro' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.style.backgroundColor = '#0B1120';
+          document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = '#0B1120'; });
+        }
+      } catch (e) {}
+    </script>
   </head>
 
   <body>

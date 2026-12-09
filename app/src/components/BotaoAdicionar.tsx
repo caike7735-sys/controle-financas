@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { cores } from './ui';
 
-export function BotaoAdicionar() {
+export function BotaoAdicionar({ rota = '/transacao', rotulo = 'Nova transação' }: { rota?: Href; rotulo?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Nova transação"
-      onPress={() => router.push('/transacao')}
+      accessibilityLabel={rotulo}
+      onPress={() => router.push(rota)}
       style={({ pressed }) => [s.fab, { opacity: pressed ? 0.85 : 1 }]}
     >
       <Ionicons name="add" size={30} color="#FFFFFF" />

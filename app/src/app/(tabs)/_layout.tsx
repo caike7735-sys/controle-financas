@@ -12,6 +12,9 @@ const icone = (ativo: NomeIcone, inativo: NomeIcone) =>
     return <Ionicons name={focused ? ativo : inativo} size={24} color={color as string} />;
   };
 
+// Esconde o botão da barra mas mantém a tela acessível (`href: null` bloqueia a rota nesta versão).
+const semBotao = { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } };
+
 export default function LayoutAbas() {
   return (
     <MesProvider>
@@ -21,13 +24,18 @@ export default function LayoutAbas() {
           tabBarActiveTintColor: cores.primaria,
           tabBarInactiveTintColor: cores.textoSuave,
           tabBarStyle: { backgroundColor: cores.cartao, borderTopColor: cores.borda },
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
           sceneStyle: { backgroundColor: cores.fundo },
         }}
       >
         <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icone('home', 'home-outline') }} />
         <Tabs.Screen name="extrato" options={{ title: 'Extrato', tabBarIcon: icone('receipt', 'receipt-outline') }} />
-        <Tabs.Screen name="categorias" options={{ title: 'Categorias', tabBarIcon: icone('pricetags', 'pricetags-outline') }} />
+        <Tabs.Screen name="dividas" options={{ title: 'Dívidas', tabBarIcon: icone('people', 'people-outline') }} />
+        <Tabs.Screen name="cofres" options={{ title: 'Cofres', tabBarIcon: icone('wallet', 'wallet-outline') }} />
+        <Tabs.Screen name="mais" options={{ title: 'Mais', tabBarIcon: icone('menu', 'menu-outline') }} />
+        {/* Abertas pela aba "Mais" (sem botão próprio na barra). */}
+        <Tabs.Screen name="categorias" options={semBotao} />
+        <Tabs.Screen name="fixos" options={semBotao} />
       </Tabs>
     </MesProvider>
   );

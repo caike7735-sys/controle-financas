@@ -16,3 +16,6 @@ backend/.jwt_secret
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Vercel (vínculo local do projeto)
+.vercel/

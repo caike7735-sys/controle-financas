@@ -1,8 +1,8 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-/** API publicada (Render, HTTPS). */
-const API_PRODUCAO = 'https://controle-financas-api-10c3.onrender.com';
+/** API publicada (Vercel, HTTPS). */
+const API_PRODUCAO = 'https://controle-financas-api.vercel.app';
 const PORTA_API_LOCAL = 8000;
 
 /**

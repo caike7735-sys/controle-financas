@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { Carregando, cores } from '@/components/ui';
+import { Carregando, cores, escuroAtivo } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DadosProvider } from '@/contexts/DadosContext';
 
@@ -11,7 +11,7 @@ function Navegacao() {
 
   return (
     <>
-      <StatusBar style={sessao ? "light" : "dark"} />
+      <StatusBar style={sessao || escuroAtivo ? "light" : "dark"} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: cores.primaria },
@@ -24,6 +24,10 @@ function Navegacao() {
         <Stack.Protected guard={!!sessao}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="transacao" options={{ title: 'Transação' }} />
+          <Stack.Screen name="divida" options={{ title: 'Dívida' }} />
+          <Stack.Screen name="pessoa" options={{ title: 'Pessoa' }} />
+          <Stack.Screen name="cofre" options={{ title: 'Cofre' }} />
+          <Stack.Screen name="fixo" options={{ title: 'Gasto fixo' }} />
         </Stack.Protected>
         <Stack.Protected guard={!sessao}>
           <Stack.Screen name="login" options={{ headerShown: false }} />

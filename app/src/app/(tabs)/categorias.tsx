@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -34,7 +35,7 @@ export default function Categorias() {
 
   return (
     <View style={s.tela}>
-      <Cabecalho titulo="Categorias" />
+      <Cabecalho titulo="Categorias" aoVoltar={() => (router.canGoBack() ? router.back() : router.navigate('/mais'))} />
       {/* Campo fora da lista: não é recriado quando a lista muda. */}
       <View style={[s.conteudo, { marginTop: -32 }]}>
       <View style={s.cartaoNova}>

@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.db
+.jwt_secret
+.env*
+.pytest_cache
+tests
+run.py
+requirements-dev.txt

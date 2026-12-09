@@ -1,4 +1,6 @@
+import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,10 +10,30 @@ from .database import BANCO_REMOTO, Base, engine
 from .routers import auth, categorias, sync, transacoes
 
 
+def _migrar() -> None:
+    """Produção (Turso): aplica as migrações pendentes ao iniciar a instância.
+
+    Na Vercel não há etapa de "pré-deploy"; `upgrade head` sem nada pendente é só uma consulta.
+    Se duas instâncias iniciarem juntas logo após um deploy, uma pode falhar aqui sem problema
+    (a outra aplica), por isso o erro é só registrado.
+    """
+    from alembic import command
+    from alembic.config import Config
+
+    try:
+        command.upgrade(Config(str(Path(__file__).resolve().parent.parent / "alembic.ini")), "head")
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Falha ao aplicar migrações")
+
+
+if BANCO_REMOTO:
+    _migrar()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Desenvolvimento (SQLite local): cria as tabelas direto.
-    # Produção (Turso): as tabelas vêm das migrações (alembic upgrade head no deploy).
+    # Produção (Turso): as tabelas vêm das migrações (_migrar acima).
     if not BANCO_REMOTO:
         Base.metadata.create_all(bind=engine)
     yield

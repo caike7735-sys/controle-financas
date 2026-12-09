@@ -65,3 +65,24 @@ App pessoal em **React Native (Expo)**, um único código:
 - Correção: app espera a API acordar (cold start ~42 s; timeout 75 s; login acorda a API e avisa se demorar).
 - API mantida acordada: monitor no **UptimeRobot** (conta do usuário) pingando `/health` a cada 5 min → sem espera de cold start no login.
 - **APK 1.0.0 (versionCode 1) pronto** (commit 3237873): https://expo.dev/artifacts/eas/Kp8YTDm6RgL7NYLgcwidlbHqAVv4pbqiuw_L-v7KDlE.apk
+
+## 2026-12-09 — Etapa 5: Dívidas, Gastos fixos, Cofres e Tema escuro (inspirado no app de um amigo)
+- Abas: Início, Extrato, **Dívidas**, **Cofres**, **Mais** (Gastos fixos, Categorias, Tema). Categorias/Fixos são abas sem botão (`tabBarButton: () => null`; `href: null` redireciona nesta versão do expo-router).
+- Backend: tabelas `dividas`, `assinaturas`, `cofres`, `movimentos_cofre` (migração `c4c609b3ac8f`, só cria tabelas). Tudo pelo `POST /sync` (listas novas opcionais → APK antigo continua funcionando). Excluir categoria desvincula assinaturas; excluir cofre exclui seus movimentos. 11 testes.
+- App: `DadosContext` genérico por coleção (dados antigos do aparelho são completados em `normalizar`). Funções `salvar(colecao, dados, id?)` / `excluir(colecao, id)`.
+- **Dívidas**: movimentos por pessoa (emprestei/recebi/peguei/paguei); saldo por pessoa = soma (`lib/dividas.ts`); "Liquidado" quando zera.
+- **Gastos fixos**: `dia` + `proximo`; o app lança no extrato quando `proximo <= hoje` (após sync ok ou offline). ID da transação = UUID v5(assinatura, mês) → sem duplicar entre aparelhos. Dia 29–31 vira último dia em meses curtos.
+- **Cofres**: guardar/retirar (não mexe no saldo do mês), meta opcional com barra de progresso.
+- **Tema**: claro/escuro em Mais; salvo em SecureStore (Android) / localStorage (web); trocar recarrega o app. Sem escolha, segue o tema do aparelho (`userInterfaceStyle: automatic`).
+- `versionCode` 2 (novo APK necessário para ver as novidades no Android).
+- Teste local: não usar `CI=1` no `expo start` (desliga a atualização do código).
+
+## 2026-12-09 — Migração Render → Vercel (em andamento)
+- **API:** https://controle-financas-api.vercel.app (projeto Vercel `controle-financas-api`, time `financas-44b6`, região iad1, Python 3.13 via `backend/.python-version`, detectada em `app/main.py`).
+- **PWA:** https://controle-financas-gules.vercel.app (projeto `controle-financas`; `app/vercel.json`: build `npm run build:web`, saída `dist`, rewrite SPA, cache do sw.js/index.html).
+- Root Directory dos projetos: `backend` e `app`. Deploy manual pela raiz do repo (`.vercelignore` na raiz) com `VERCEL_ORG_ID`/`VERCEL_PROJECT_ID` do `.vercel/project.json` de cada pasta. Pendente: conectar o GitHub (instalar o app da Vercel no repo) para deploy automático a cada push.
+- Variáveis (Production): `AMBIENTE`, `PERMITIR_CADASTRO`, `CORS_ORIGINS=http://localhost:8081`, `CORS_ORIGIN_REGEX` (só o domínio do PWA), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` (mesmo do Render → sessões continuam válidas).
+- Mudanças para serverless: migrações Alembic rodam ao iniciar a instância (`_migrar` em `main.py`); limite de tentativas agora no banco (tabela `tentativas`, migração `c8631997fa7d`); IP do cliente via `x-vercel-forwarded-for`.
+- Sem "sono": UptimeRobot deixa de ser necessário.
+- Verificado: /health 200 (~0,9 s a frio), login inexistente 401 (Turso ok, migrações aplicadas), CORS só para o PWA, PWA 200 com SW ativo e bundle apontando para a API da Vercel.
+- Pendente: commit/push, APK novo (versionCode 2, aponta para a Vercel), esposa reinstalar o PWA pelo novo endereço, desligar Render + UptimeRobot, trocar o token do Turso (apareceu em print).

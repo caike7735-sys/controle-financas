@@ -7,7 +7,6 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
-from app.limite import cadastro_por_ip, login_por_conta, login_por_ip
 from app.main import app
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -24,8 +23,6 @@ def _get_test_db():
 
 @pytest.fixture
 def client():
-    for limite in (cadastro_por_ip, login_por_conta, login_por_ip):
-        limite.resetar()
     Base.metadata.create_all(bind=engine)
     app.dependency_overrides[get_db] = _get_test_db
     with TestClient(app) as c:
@@ -206,3 +203,61 @@ def test_conexao_do_turso(monkeypatch):
 
     monkeypatch.delenv("TURSO_DATABASE_URL")
     assert montar_conexao() == ("sqlite:///./financas.db", {"check_same_thread": False}, False)
+
+
+def test_sync_dividas_assinaturas_cofres(client):
+    eu = registrar(client)
+    outro = registrar(client, email="outro@teste.com", nome="Outro")
+    agora = "2026-12-09T12:00:00Z"
+    cat = str(uuid.uuid4())
+    cofre = str(uuid.uuid4())
+    mov = str(uuid.uuid4())
+    corpo = {
+        "desde": 0,
+        "categorias": [{"id": cat, "nome": "Streaming", "modificado_em": agora}],
+        "dividas": [{"id": str(uuid.uuid4()), "pessoa": " Mae ", "valor": "810.28", "tipo": "emprestei",
+                     "data": "2026-12-01", "modificado_em": agora}],
+        "assinaturas": [{"id": str(uuid.uuid4()), "descricao": "Netflix", "valor": "44.90", "tipo": "despesa",
+                         "categoria_id": cat, "dia": 31, "proximo": "2026-12-31", "modificado_em": agora}],
+        "cofres": [{"id": cofre, "nome": "Viagem", "meta": "5000.00", "modificado_em": agora}],
+        "movimentos_cofre": [{"id": mov, "cofre_id": cofre, "valor": "300.00", "tipo": "guardar",
+                              "data": "2026-12-09", "modificado_em": agora}],
+    }
+    r = client.post("/sync", json=corpo, headers=eu)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["dividas"][0]["pessoa"] == "Mae" and d["dividas"][0]["valor"] == "810.28"
+    assert d["assinaturas"][0]["dia"] == 31 and d["assinaturas"][0]["categoria_id"] == cat
+    assert d["cofres"][0]["meta"] == "5000.00" and d["movimentos_cofre"][0]["id"] == mov
+
+    # Outro usuário não vê nada e não consegue usar o cofre alheio.
+    r = client.post("/sync", headers=outro, json={"desde": 0, "movimentos_cofre": [
+        {"id": str(uuid.uuid4()), "cofre_id": cofre, "valor": "1.00", "tipo": "retirar",
+         "data": "2026-12-09", "modificado_em": agora}]})
+    d2 = r.json()
+    assert d2["dividas"] == [] and d2["cofres"] == [] and d2["movimentos_cofre"] == []
+    assert len(d2["ignorados"]) == 1
+
+    # Excluir categoria desvincula a assinatura; excluir cofre exclui seus movimentos.
+    depois = "2026-12-09T13:00:00Z"
+    r = client.post("/sync", headers=eu, json={
+        "desde": d["versao"],
+        "categorias": [{"id": cat, "nome": "Streaming", "excluido": True, "modificado_em": depois}],
+        "cofres": [{"id": cofre, "nome": "Viagem", "excluido": True, "modificado_em": depois}],
+    })
+    d3 = r.json()
+    assert d3["assinaturas"][0]["categoria_id"] is None
+    assert d3["movimentos_cofre"][0]["excluido"] is True
+
+    # Validações: dia fora de 1..31 e tipo inválido.
+    ruim = {"desde": 0, "assinaturas": [{**corpo["assinaturas"][0], "dia": 32}]}
+    assert client.post("/sync", json=ruim, headers=eu).status_code == 422
+    ruim = {"desde": 0, "dividas": [{**corpo["dividas"][0], "tipo": "roubei"}]}
+    assert client.post("/sync", json=ruim, headers=eu).status_code == 422
+
+
+def test_sync_sem_listas_novas_continua_funcionando(client):
+    """Versões antigas do app (só categorias/transações) seguem compatíveis."""
+    eu = registrar(client)
+    r = client.post("/sync", json={"desde": 0, "categorias": [], "transacoes": []}, headers=eu)
+    assert r.status_code == 200 and r.json()["dividas"] == []

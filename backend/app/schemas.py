@@ -114,10 +114,64 @@ class TransacaoSync(TransacaoBase):
     modificado_em: DataHoraUtc
 
 
+class TipoDivida(str, Enum):
+    emprestei = "emprestei"  # a pessoa passa a me dever
+    recebi = "recebi"  # a pessoa me pagou
+    peguei = "peguei"  # eu passo a dever
+    paguei = "paguei"  # eu paguei a pessoa
+
+
+class TipoMovimentoCofre(str, Enum):
+    guardar = "guardar"
+    retirar = "retirar"
+
+
+class SincronizavelSync(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    excluido: bool = False
+    modificado_em: DataHoraUtc
+
+
+class DividaSync(SincronizavelSync):
+    pessoa: Nome
+    descricao: Annotated[str, Field(max_length=200)] = ""
+    valor: Valor
+    tipo: TipoDivida
+    data: date
+
+
+class AssinaturaSync(SincronizavelSync):
+    descricao: Descricao
+    valor: Valor
+    tipo: TipoTransacao
+    categoria_id: UUID | None = None
+    dia: int = Field(ge=1, le=31)
+    proximo: date
+    ativa: bool = True
+
+
+class CofreSync(SincronizavelSync):
+    nome: Nome
+    meta: Valor | None = None
+
+
+class MovimentoCofreSync(SincronizavelSync):
+    cofre_id: UUID
+    valor: Valor
+    tipo: TipoMovimentoCofre
+    data: date
+
+
 class SyncIn(BaseModel):
     desde: int = Field(0, ge=0, description="Última 'versao' recebida pelo app (0 = tudo)")
     categorias: list[CategoriaSync] = Field(default_factory=list, max_length=1000)
     transacoes: list[TransacaoSync] = Field(default_factory=list, max_length=5000)
+    # Listas novas: opcionais, para versões antigas do app continuarem funcionando.
+    dividas: list[DividaSync] = Field(default_factory=list, max_length=5000)
+    assinaturas: list[AssinaturaSync] = Field(default_factory=list, max_length=500)
+    cofres: list[CofreSync] = Field(default_factory=list, max_length=500)
+    movimentos_cofre: list[MovimentoCofreSync] = Field(default_factory=list, max_length=5000)
 
 
 class SyncOut(BaseModel):
@@ -125,4 +179,8 @@ class SyncOut(BaseModel):
     reset: bool = Field(False, description="True = o app deve substituir os dados locais")
     categorias: list[CategoriaSync]
     transacoes: list[TransacaoSync]
+    dividas: list[DividaSync] = Field(default_factory=list)
+    assinaturas: list[AssinaturaSync] = Field(default_factory=list)
+    cofres: list[CofreSync] = Field(default_factory=list)
+    movimentos_cofre: list[MovimentoCofreSync] = Field(default_factory=list)
     ignorados: list[UUID] = Field(default_factory=list)

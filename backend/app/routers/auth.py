@@ -20,7 +20,7 @@ def _token(usuario: models.Usuario) -> schemas.TokenOut:
 def registrar(dados: schemas.UsuarioCreate, request: Request, db: Session = Depends(get_db)):
     if not config.PERMITIR_CADASTRO:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Cadastro desativado")
-    cadastro_por_ip.registrar(ip_cliente(request))
+    cadastro_por_ip.registrar(db, ip_cliente(request))
     email = dados.email.lower()
     if db.scalar(select(models.Usuario).where(models.Usuario.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "E-mail já cadastrado")
@@ -36,12 +36,12 @@ def login(dados: schemas.LoginIn, request: Request, db: Session = Depends(get_db
     email = dados.email.lower()
     ip = ip_cliente(request)
     chave_conta = f"{ip}|{email}"
-    login_por_ip.registrar(ip)
-    login_por_conta.registrar(chave_conta)
+    login_por_ip.registrar(db, ip)
+    login_por_conta.registrar(db, chave_conta)
     usuario = db.scalar(select(models.Usuario).where(models.Usuario.email == email))
     if not verificar_senha(dados.senha, usuario.senha_hash if usuario else None) or not usuario.ativo:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha inválidos")
-    login_por_conta.limpar(chave_conta)  # acertou: zera os erros dessa conta
+    login_por_conta.limpar(db, chave_conta)  # acertou: zera os erros dessa conta
     return _token(usuario)
 
 

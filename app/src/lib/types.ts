@@ -29,10 +29,63 @@ export interface Transacao {
   modificado_em: string; // ISO UTC
 }
 
-export interface RespostaSync {
-  versao: number;
-  reset: boolean;
-  categorias: Categoria[];
-  transacoes: Transacao[];
-  ignorados: string[];
+export type TipoDivida = 'emprestei' | 'recebi' | 'peguei' | 'paguei';
+
+/** Movimento de dívida com uma pessoa. */
+export interface Divida {
+  id: string;
+  pessoa: string;
+  descricao: string;
+  valor: string;
+  tipo: TipoDivida;
+  data: string;
+  excluido: boolean;
+  modificado_em: string;
 }
+
+/** Gasto/receita fixo: vira uma transação por mês na data `proximo`. */
+export interface Assinatura {
+  id: string;
+  descricao: string;
+  valor: string;
+  tipo: Tipo;
+  categoria_id: string | null;
+  dia: number; // 1..31
+  proximo: string; // "AAAA-MM-DD" do próximo lançamento
+  ativa: boolean;
+  excluido: boolean;
+  modificado_em: string;
+}
+
+export interface Cofre {
+  id: string;
+  nome: string;
+  meta: string | null;
+  excluido: boolean;
+  modificado_em: string;
+}
+
+export interface MovimentoCofre {
+  id: string;
+  cofre_id: string;
+  valor: string;
+  tipo: 'guardar' | 'retirar';
+  data: string;
+  excluido: boolean;
+  modificado_em: string;
+}
+
+export interface Colecoes {
+  categorias: Categoria;
+  transacoes: Transacao;
+  dividas: Divida;
+  assinaturas: Assinatura;
+  cofres: Cofre;
+  movimentos_cofre: MovimentoCofre;
+}
+
+export type NomeColecao = keyof Colecoes;
+
+export type RespostaSync = { versao: number; reset: boolean; ignorados: string[] } & {
+  [K in NomeColecao]?: Colecoes[K][];
+};

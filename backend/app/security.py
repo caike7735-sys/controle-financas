@@ -65,14 +65,27 @@ def nova_versao(db: Session, usuario: models.Usuario) -> int:
 
 
 def desvincular_categoria(db: Session, usuario_id: UUID, categoria_id: UUID, versao: int) -> None:
-    """Remove a categoria excluída das transações do usuário."""
-    transacoes = db.scalars(
-        select(models.Transacao).where(
-            models.Transacao.usuario_id == usuario_id,
-            models.Transacao.categoria_id == categoria_id,
+    """Remove a categoria excluída das transações e assinaturas do usuário."""
+    for modelo in (models.Transacao, models.Assinatura):
+        registros = db.scalars(
+            select(modelo).where(modelo.usuario_id == usuario_id, modelo.categoria_id == categoria_id)
+        )
+        for t in registros:
+            t.categoria_id = None
+            t.versao = versao
+            t.modificado_em = models.agora_utc()
+
+
+def excluir_movimentos_do_cofre(db: Session, usuario_id: UUID, cofre_id: UUID, versao: int) -> None:
+    """Ao excluir um cofre, exclui também os seus movimentos."""
+    movimentos = db.scalars(
+        select(models.MovimentoCofre).where(
+            models.MovimentoCofre.usuario_id == usuario_id,
+            models.MovimentoCofre.cofre_id == cofre_id,
+            models.MovimentoCofre.excluido.is_(False),
         )
     )
-    for t in transacoes:
-        t.categoria_id = None
-        t.versao = versao
-        t.modificado_em = models.agora_utc()
+    for m in movimentos:
+        m.excluido = True
+        m.versao = versao
+        m.modificado_em = models.agora_utc()

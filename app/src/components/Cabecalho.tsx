@@ -19,8 +19,8 @@ function infoStatus(status: StatusSync, pendentes: number): { icone: keyof typeo
   return { icone: 'cloud-done-outline', texto: 'Sincronizado' };
 }
 
-/** Cabeçalho azul: status de sync, navegação por mês (ou título) e sair. */
-export function Cabecalho({ titulo, comMes = false }: { titulo?: string; comMes?: boolean }) {
+/** Cabeçalho azul: status de sync (ou voltar), navegação por mês (ou título) e sair. */
+export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: string; comMes?: boolean; aoVoltar?: () => void }) {
   const insets = useSafeAreaInsets();
   const { sair } = useAuth();
   const { status, qtdPendentes, sincronizar } = useDados();
@@ -37,9 +37,15 @@ export function Cabecalho({ titulo, comMes = false }: { titulo?: string; comMes?
   return (
     <View style={[s.cabecalho, { paddingTop: insets.top + 10 }]}>
       <View style={s.linha}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sincronizar agora" onPress={sincronizar} hitSlop={8} style={s.botaoIcone}>
-          <Ionicons name={info.icone} size={22} color="#FFFFFF" />
-        </Pressable>
+        {aoVoltar ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={aoVoltar} hitSlop={8} style={s.botaoIcone}>
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Sincronizar agora" onPress={sincronizar} hitSlop={8} style={s.botaoIcone}>
+            <Ionicons name={info.icone} size={22} color="#FFFFFF" />
+          </Pressable>
+        )}
 
         {comMes ? (
           <View style={s.mes}>
