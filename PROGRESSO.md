@@ -58,4 +58,8 @@ App pessoal em **React Native (Expo)**, um único código:
   - API: `CORS_ORIGIN_REGEX` libera `controle-financas-web(-sufixo).onrender.com`.
   - Verificado: PWA carrega, SW ativo (35 arquivos), abre offline (teste local com servidor desligado), login inexistente → "E-mail ou senha inválidos" vindo da API (CORS ok).
 - Ícone próprio (carteira branca no azul) gerado para Android (adaptativo), iOS, favicon e PWA.
-- APK: `app/eas.json` perfil `preview` (buildType apk). Falta: `eas login` (usuário), `eas init`, `eas build -p android --profile preview` (1ª vez interativo: gerar keystore).
+- APK: `app/eas.json` perfil `preview` (buildType apk). EAS logado como `caah988`, projeto `@caah988/controle-financas`, keystore gerada na nuvem (EAS).
+  - Build em andamento (fila do plano grátis): https://expo.dev/accounts/caah988/projects/controle-financas/builds/91ee3599-2a91-4430-9be9-06653277cf41
+  - Ver status: `cd app && npx eas-cli@latest build:list --platform android --limit 3`
+  - Novo APK: `cd app && npx eas-cli@latest build -p android --profile preview` (aumentar `android.versionCode` no app.json a cada versão instalada por cima).
+- Correção: app espera a API acordar (cold start ~42 s; timeout 75 s; login acorda a API e avisa se demorar).
