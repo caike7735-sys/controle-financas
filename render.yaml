@@ -25,4 +25,28 @@ services:
       - key: PERMITIR_CADASTRO
         value: "true"
       - key: CORS_ORIGINS
-        value: http://localhost:8081 # atualizar com o endereço do PWA na etapa 4
+        value: http://localhost:8081
+      - key: CORS_ORIGIN_REGEX # libera o PWA publicado (abaixo)
+        value: ^https://controle-financas-web(-[a-z0-9]+)?\.onrender\.com$
+
+  # PWA (versão web do app, para o iPhone): site estático, não "dorme".
+  - type: web
+    runtime: static
+    name: controle-financas-web
+    rootDir: app
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite # rotas do app (/extrato, /categorias...) abrem o index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /sw.js # service worker sempre atualizado
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /_expo/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

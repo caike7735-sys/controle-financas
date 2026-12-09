@@ -11,13 +11,14 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1766E0",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.controlefinancas.app"
+      "package": "com.controlefinancas.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
