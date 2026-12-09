@@ -63,3 +63,5 @@ App pessoal em **React Native (Expo)**, um único código:
   - Ver status: `cd app && npx eas-cli@latest build:list --platform android --limit 3`
   - Novo APK: `cd app && npx eas-cli@latest build -p android --profile preview` (aumentar `android.versionCode` no app.json a cada versão instalada por cima).
 - Correção: app espera a API acordar (cold start ~42 s; timeout 75 s; login acorda a API e avisa se demorar).
+- API mantida acordada: monitor no **UptimeRobot** (conta do usuário) pingando `/health` a cada 5 min → sem espera de cold start no login.
+- **APK 1.0.0 (versionCode 1) pronto** (commit 3237873): https://expo.dev/artifacts/eas/Kp8YTDm6RgL7NYLgcwidlbHqAVv4pbqiuw_L-v7KDlE.apk
