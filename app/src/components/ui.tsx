@@ -160,21 +160,36 @@ export function Cartao({ children, estilo }: { children: ReactNode; estilo?: Vie
   return <View style={[s.cartao, escuroAtivo && s.cartaoBorda, estilo]}>{children}</View>;
 }
 
-/** Fundo em degradê (roxo → azul no tema escuro). Fica atrás do conteúdo do pai. */
+/**
+ * Fundo em degradê (roxo → azul no tema escuro). Fica atrás do conteúdo do pai.
+ * Mede o tamanho real (onLayout): no Android o SVG não preenche certo com "100%".
+ */
 export function Degrade({ raio = 0, inicio = cores.degradeInicio, fim = cores.degradeFim }: {
   raio?: number; inicio?: string; fim?: string;
 }) {
   const id = `dg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const [tam, setTam] = useState({ l: 0, a: 0 });
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={inicio} />
-          <Stop offset="1" stopColor={fim} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" rx={raio} ry={raio} fill={`url(#${id})`} />
-    </Svg>
+    <View
+      style={[StyleSheet.absoluteFill, { borderRadius: raio, overflow: 'hidden', backgroundColor: inicio }]}
+      pointerEvents="none"
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (width !== tam.l || height !== tam.a) setTam({ l: width, a: height });
+      }}
+    >
+      {tam.l > 0 && tam.a > 0 && (
+        <Svg width={tam.l} height={tam.a}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={inicio} />
+              <Stop offset="1" stopColor={fim} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={tam.l} height={tam.a} fill={`url(#${id})`} />
+        </Svg>
+      )}
+    </View>
   );
 }
 

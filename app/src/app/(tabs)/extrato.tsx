@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
@@ -22,7 +23,12 @@ function tituloDia(iso: string): string {
 export default function Extrato() {
   const { pronto, transacoes, categorias } = useDados();
   const { ano, mes } = useMes();
+  const params = useLocalSearchParams<{ filtro?: string }>();
   const [filtro, setFiltro] = useState<Tipo | null>(null);
+  // Vindo do cartão de saldo (Receitas/Despesas): abre já filtrado.
+  useEffect(() => {
+    if (params.filtro === 'receita' || params.filtro === 'despesa') setFiltro(params.filtro);
+  }, [params.filtro]);
   const prefixo = prefixoMes(ano, mes);
 
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);

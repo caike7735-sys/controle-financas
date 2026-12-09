@@ -50,8 +50,8 @@ export default function Inicio() {
             <Text style={s.rotuloDestaque}>Saldo do mês</Text>
             <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
             <View style={s.totais}>
-              <Total icone="arrow-up" rotulo="Receitas" valor={totais.receitas} />
-              <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} />
+              <Total icone="arrow-up" rotulo="Receitas" valor={totais.receitas} filtro="receita" />
+              <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} filtro="despesa" />
             </View>
           </CartaoDestaque>
 
@@ -98,10 +98,18 @@ export default function Inicio() {
   );
 }
 
-/** Receitas/despesas sobre o cartão em degradê (texto branco; seta indica o sentido). */
-function Total({ icone, rotulo, valor }: { icone: 'arrow-up' | 'arrow-down'; rotulo: string; valor: number }) {
+/** Receitas/despesas sobre o cartão em degradê; toque abre o extrato já filtrado. */
+function Total({ icone, rotulo, valor, filtro }: {
+  icone: 'arrow-up' | 'arrow-down'; rotulo: string; valor: number; filtro: 'receita' | 'despesa';
+}) {
   return (
-    <View style={s.total}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Ver ${rotulo.toLowerCase()} no extrato`}
+      onPress={() => router.navigate({ pathname: '/extrato', params: { filtro } })}
+      hitSlop={8}
+      style={({ pressed }) => [s.total, { opacity: pressed ? 0.7 : 1 }]}
+    >
       <View style={s.totalIcone}>
         <Ionicons name={icone} size={18} color="#FFFFFF" />
       </View>
@@ -109,7 +117,7 @@ function Total({ icone, rotulo, valor }: { icone: 'arrow-up' | 'arrow-down'; rot
         <Text style={s.rotuloDestaque}>{rotulo}</Text>
         <Text style={s.totalValor}>{formatarMoeda(valor)}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

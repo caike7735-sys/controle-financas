@@ -93,3 +93,5 @@ App pessoal em **React Native (Expo)**, um único código:
 - Degradê roxo→azul (`Degrade`/`CartaoDestaque` em `ui.tsx`, via react-native-svg, sem dependência nova): cabeçalho, cartão de saldo, botão +, login.
 - Chips escolhem texto branco/escuro pelo contraste (`textoSobre`). Tema Claro continua em Mais.
 - APK v2 (sem o visual) cancelado; APK v3 (versionCode 3) com o visual novo.
+- **APK v3 pronto** (versionCode 3, visual novo, API na Vercel): https://expo.dev/artifacts/eas/JEHhUKnTARwYCH6FIFZelko8uT8wVyIn8pCmtWAVtx0.apk
+- Correção Android: `Degrade` mede o tamanho real (onLayout) — no Android o SVG com "100%" não preenchia o cartão/cabeçalho. Receitas/Despesas do cartão de saldo abrem o Extrato filtrado (`/extrato?filtro=receita|despesa`). APK v4 (versionCode 4).
