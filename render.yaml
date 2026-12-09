@@ -5,7 +5,7 @@ services:
     name: controle-financas-api
     runtime: python
     plan: free
-    region: oregon
+    region: virginia # mesma região do banco no Turso (AWS US East)
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # Aplica as migrações do banco e sobe a API (atrás do proxy HTTPS do Render).
