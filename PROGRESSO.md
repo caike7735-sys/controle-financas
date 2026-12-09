@@ -1,0 +1,43 @@
+# PROGRESSO — Controle de Finanças
+
+## Objetivo
+App pessoal em **React Native (Expo)**, um único código:
+- Eu: Android → testes no Expo Go → APK via EAS build (instalado pelo arquivo, sem loja).
+- Esposa: iPhone → PWA (Expo web).
+- Cada um com login próprio; ninguém vê os dados do outro.
+- Funciona **com e sem internet** (offline-first: dados locais + sincronização com a API).
+
+## 2026-12-09 — Backend (etapa 1 concluída)
+- Stack: Python 3.14 + FastAPI + SQLAlchemy 2 + SQLite (`backend/financas.db`; trocar via `DATABASE_URL`).
+- Estrutura: `backend/app/` → `main`, `config`, `database`, `models`, `schemas`, `security`, `routers/{auth,categorias,transacoes,sync}`; testes em `backend/tests/`.
+- **Auth** (JWT, senha com Argon2): `POST /auth/registrar`, `POST /auth/login`, `GET /auth/me`. Token: `Authorization: Bearer <token>`, validade 30 dias.
+- **CRUD** de Categorias e Transações, todos filtrados pelo usuário logado; `GET /transacoes/resumo`.
+- **Offline/sync**: IDs UUID (podem ser gerados no app), `modificado_em`, exclusão lógica (`excluido`), contador `versao` por usuário.
+  - `POST /sync` `{desde, categorias[], transacoes[]}` → aplica alterações do app e devolve `{versao, reset, categorias[], transacoes[], ignorados[]}`.
+  - Conflito: vence o `modificado_em` mais recente. `reset=true` = app deve recarregar tudo.
+- Config por env: `JWT_SECRET` (dev: gerado em `backend/.jwt_secret`), `JWT_EXPIRA_DIAS`, `PERMITIR_CADASTRO`, `CORS_ORIGINS` (padrão inclui Expo web `localhost:8081`), `API_HOST`, `API_PORT`, `API_RELOAD`.
+- Tabelas criadas no startup (sem Alembic). Mudanças de schema em dev: apagar `financas.db`.
+- Testes: `cd backend && .venv\Scripts\python -m pytest` (6 passando).
+- Rodar: `cd backend && .venv\Scripts\python run.py` → http://127.0.0.1:8000/docs
+  - Para o celular (Expo Go) acessar: `API_HOST=0.0.0.0` e usar o IP do PC na rede (liberar porta no firewall).
+
+## 2026-12-09 — App Expo (etapa 2 concluída)
+- `app/`: Expo SDK 58 + React Native 0.88 + TypeScript + Expo Router (rotas em `app/src/app/`).
+- Telas: `login` (entrar/criar conta), `index` (saldo do mês, receitas/despesas, lista, navegação por mês), `transacao` (nova/editar/excluir), `categorias` (criar/renomear/excluir).
+- Offline-first (`src/contexts/DadosContext.tsx`): dados no aparelho via AsyncStorage (chave `dados:<usuarioId>`), fila de pendentes, `POST /sync` ao abrir, após alterações, a cada 30s, ao voltar ao app e quando a internet volta (web). Token: SecureStore (Android) / armazenamento do navegador (PWA).
+- API: `EXPO_PUBLIC_API_URL` (`.env`); vazio = IP do PC que roda o Expo, porta 8000.
+- Testado no navegador (Expo web): cadastro, categorias, transações, edição, exclusão, uso offline + recarregar + sincronizar, sair. `tsc` e `expo-doctor` OK.
+- Pendência conhecida (só web): após Enter em "Nova categoria" o campo perde o foco (react-native-web). No Android o foco é mantido (`submitBehavior="submit"`).
+- Testar no Expo Go (Android, mesma rede Wi-Fi):
+  1. `cd backend && set API_HOST=0.0.0.0 && .venv\Scripts\python run.py` (permitir no Firewall do Windows, rede privada).
+  2. `cd app && npx expo start` → ler o QR code com o Expo Go.
+
+## 2026-12-09 — Novo visual (estilo app de banco, referência do usuário)
+- Tema azul (`cores` em `src/components/ui.tsx`), cartões com sombra, ícones Ionicons (`@expo/vector-icons`), gráficos em `react-native-svg`.
+- Abas (`src/app/(tabs)/`): **Início** (saldo, rosca de despesas por categoria, barras Receitas x Despesas 6 meses, últimas transações), **Extrato** (filtro Todas/Despesas/Receitas, agrupado por dia), **Categorias**. Mês compartilhado via `MesContext`. Cabeçalho azul com sync + mês + sair (`Cabecalho.tsx`).
+- Cores de categoria: paleta validada (daltonismo) em `src/lib/resumos.ts`, fixa por categoria (ordem do id); a partir da 8ª categoria fica cinza e entra em "Outras".
+- Testado no navegador com dados de exemplo (conta de teste removida depois).
+
+## Próximas etapas (não iniciadas — aguardar autorização)
+3. Hospedar API com HTTPS + Postgres (ex.: Render/Railway + Neon/Supabase); Alembic; `PERMITIR_CADASTRO=false` após criar as 2 contas.
+4. EAS build (APK) e publicação do PWA.

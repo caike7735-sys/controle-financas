@@ -1,0 +1,26 @@
+# Blueprint do Render: cria a API a partir deste repositório.
+# Variáveis com "sync: false" são pedidas no painel do Render na criação.
+services:
+  - type: web
+    name: controle-financas-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Aplica as migrações do banco e sobe a API (atrás do proxy HTTPS do Render).
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: AMBIENTE
+        value: producao
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # string de conexão do Neon (Postgres)
+      - key: PERMITIR_CADASTRO
+        value: "true"
+      - key: CORS_ORIGINS
+        value: http://localhost:8081 # atualizar com o endereço do PWA na etapa 4

@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Botao, Campo, Cartao, cores, MensagemErro } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import { ErroApi } from '@/lib/api';
+
+const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export default function Login() {
+  const { entrar, cadastrar } = useAuth();
+  const [modoCadastro, setModoCadastro] = useState(false);
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar() {
+    const e = email.trim().toLowerCase();
+    if (modoCadastro && !nome.trim()) return setErro('Informe seu nome');
+    if (!EMAIL_VALIDO.test(e)) return setErro('Informe um e-mail válido');
+    if (modoCadastro && senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres');
+    if (!senha) return setErro('Informe a senha');
+
+    setErro(null);
+    setEnviando(true);
+    try {
+      if (modoCadastro) await cadastrar(nome.trim(), e, senha);
+      else await entrar(e, senha);
+    } catch (err) {
+      setErro(err instanceof ErroApi ? err.message : 'Não foi possível continuar. Tente novamente.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={s.tela}>
+      <KeyboardAvoidingView style={s.tela} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
+          <View style={s.logo}>
+            <Ionicons name="wallet" size={36} color="#FFFFFF" />
+          </View>
+          <Text style={s.titulo}>Controle de Finanças</Text>
+          <Text style={s.subtitulo}>{modoCadastro ? 'Crie sua conta' : 'Entre na sua conta'}</Text>
+
+          <Cartao>
+            {modoCadastro && (
+              <Campo rotulo="Nome" value={nome} onChangeText={setNome} autoCapitalize="words" autoComplete="name" />
+            )}
+            <Campo
+              rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none"
+              autoComplete="email" keyboardType="email-address" inputMode="email"
+            />
+            <Campo
+              rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry
+              autoComplete={modoCadastro ? 'new-password' : 'current-password'} onSubmitEditing={enviar}
+            />
+            <MensagemErro texto={erro} />
+            <Botao titulo={modoCadastro ? 'Criar conta' : 'Entrar'} onPress={enviar} carregando={enviando} />
+          </Cartao>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setModoCadastro(!modoCadastro);
+              setErro(null);
+            }}
+            style={s.alternar}
+          >
+            <Text style={s.alternarTexto}>
+              {modoCadastro ? 'Já tenho conta — entrar' : 'Não tem conta? Criar conta'}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: cores.primaria },
+  logo: {
+    width: 72, height: 72, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 14,
+  },
+  conteudo: { flexGrow: 1, justifyContent: 'center', padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  titulo: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
+  subtitulo: { fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginTop: 6, marginBottom: 24 },
+  alternar: { padding: 16, alignItems: 'center' },
+  alternarTexto: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+});

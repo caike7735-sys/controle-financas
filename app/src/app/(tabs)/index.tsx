@@ -1,0 +1,133 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { BotaoAdicionar } from '@/components/BotaoAdicionar';
+import { Cabecalho } from '@/components/Cabecalho';
+import { GraficoBarras } from '@/components/GraficoBarras';
+import { GraficoRosca } from '@/components/GraficoRosca';
+import { ItemTransacao } from '@/components/ItemTransacao';
+import { Cartao, Carregando, cores } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import { useDados } from '@/contexts/DadosContext';
+import { useMes } from '@/contexts/MesContext';
+import { formatarMoeda } from '@/lib/formato';
+import { despesasPorCategoria, mapaCoresCategorias, prefixoMes, serieMensal, totaisDoMes } from '@/lib/resumos';
+
+export default function Inicio() {
+  const { sessao } = useAuth();
+  const { pronto, transacoes, categorias } = useDados();
+  const { ano, mes } = useMes();
+  const prefixo = prefixoMes(ano, mes);
+
+  const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
+  const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
+  const totais = useMemo(() => totaisDoMes(transacoes, prefixo), [transacoes, prefixo]);
+  const fatias = useMemo(
+    () => despesasPorCategoria(transacoes, prefixo, categorias, coresCat),
+    [transacoes, prefixo, categorias, coresCat],
+  );
+  const serie = useMemo(() => serieMensal(transacoes, ano, mes), [transacoes, ano, mes]);
+  const ultimas = useMemo(
+    () =>
+      transacoes
+        .filter((t) => t.data.startsWith(prefixo))
+        .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em))
+        .slice(0, 5),
+    [transacoes, prefixo],
+  );
+
+  return (
+    <View style={s.tela}>
+      <Cabecalho comMes />
+      {!pronto ? (
+        <Carregando />
+      ) : (
+        <ScrollView style={s.rolagem} contentContainerStyle={s.conteudo}>
+          <Cartao>
+            <Text style={s.ola}>Olá, {sessao?.usuario.nome.split(' ')[0]} 👋</Text>
+            <Text style={s.rotulo}>Saldo do mês</Text>
+            <Text style={[s.saldo, totais.saldo < 0 && { color: cores.despesa }]}>{formatarMoeda(totais.saldo)}</Text>
+            <View style={s.totais}>
+              <Total icone="arrow-up" cor={cores.receita} rotulo="Receitas" valor={totais.receitas} />
+              <Total icone="arrow-down" cor={cores.despesa} rotulo="Despesas" valor={totais.despesas} />
+            </View>
+          </Cartao>
+
+          <Cartao>
+            <Text style={s.tituloCartao}>Despesas por categoria</Text>
+            <Text style={s.subtitulo}>Gastos do mês, por categoria</Text>
+            {fatias.length ? (
+              <GraficoRosca key={prefixo} fatias={fatias} />
+            ) : (
+              <Text style={s.vazio}>Nenhuma despesa neste mês.</Text>
+            )}
+          </Cartao>
+
+          <Cartao>
+            <Text style={s.tituloCartao}>Receitas x Despesas</Text>
+            <Text style={s.subtitulo}>Últimos 6 meses · toque num mês</Text>
+            <GraficoBarras key={prefixo} dados={serie} />
+          </Cartao>
+
+          <Cartao>
+            <View style={s.linhaTitulo}>
+              <Text style={s.tituloCartao}>Últimas transações</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/extrato')} hitSlop={8}>
+                <Text style={s.link}>Ver extrato</Text>
+              </Pressable>
+            </View>
+            {ultimas.length ? (
+              ultimas.map((t) => (
+                <ItemTransacao
+                  key={t.id}
+                  t={t}
+                  nomeCategoria={t.categoria_id ? nomes[t.categoria_id] : undefined}
+                  corCategoria={t.categoria_id ? coresCat[t.categoria_id] : undefined}
+                />
+              ))
+            ) : (
+              <Text style={s.vazio}>Nenhuma transação neste mês.{'\n'}Toque em + para adicionar.</Text>
+            )}
+          </Cartao>
+        </ScrollView>
+      )}
+      <BotaoAdicionar />
+    </View>
+  );
+}
+
+function Total({ icone, cor, rotulo, valor }: {
+  icone: 'arrow-up' | 'arrow-down'; cor: string; rotulo: string; valor: number;
+}) {
+  return (
+    <View style={s.total}>
+      <View style={[s.totalIcone, { backgroundColor: `${cor}1A` }]}>
+        <Ionicons name={icone} size={18} color={cor} />
+      </View>
+      <View>
+        <Text style={s.rotulo}>{rotulo}</Text>
+        <Text style={[s.totalValor, { color: cor }]}>{formatarMoeda(valor)}</Text>
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  tela: { flex: 1, backgroundColor: cores.fundo },
+  rolagem: { marginTop: -32 },
+  conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
+  ola: { fontSize: 15, color: cores.textoSuave, marginBottom: 8 },
+  rotulo: { fontSize: 13, color: cores.textoSuave },
+  saldo: { fontSize: 32, fontWeight: '800', color: cores.texto, marginVertical: 4, fontVariant: ['tabular-nums'] },
+  totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  total: { flexDirection: 'row', alignItems: 'center' },
+  totalIcone: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  totalValor: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tituloCartao: { fontSize: 17, fontWeight: '700', color: cores.texto },
+  subtitulo: { fontSize: 12, color: cores.textoSuave, marginTop: 2, marginBottom: 8 },
+  linhaTitulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  link: { color: cores.primaria, fontSize: 14, fontWeight: '600' },
+  vazio: { textAlign: 'center', color: cores.textoSuave, marginVertical: 20, lineHeight: 20 },
+});
