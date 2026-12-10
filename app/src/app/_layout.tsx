@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { AreaSegura } from '@/components/AreaSegura';
 import { Carregando, cores, escuroAtivo } from '@/components/ui';
 
 // Telas empilhadas (formulários): no escuro, cabeçalho da cor do fundo; no claro, azul.
@@ -42,10 +43,12 @@ function Navegacao() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <DadosProvider>
-        <Navegacao />
-      </DadosProvider>
-    </AuthProvider>
+    <AreaSegura>
+      <AuthProvider>
+        <DadosProvider>
+          <Navegacao />
+        </DadosProvider>
+      </AuthProvider>
+    </AreaSegura>
   );
 }

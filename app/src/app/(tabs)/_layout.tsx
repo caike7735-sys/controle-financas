@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { type ColorValue, useWindowDimensions } from 'react-native';
 
 import { cores } from '@/components/ui';
 import { MesProvider } from '@/contexts/MesContext';
@@ -15,7 +15,12 @@ const icone = (ativo: NomeIcone, inativo: NomeIcone) =>
 // Esconde o botão da barra mas mantém a tela acessível (`href: null` bloqueia a rota nesta versão).
 const semBotao = { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as const } };
 
+// Largura máxima ocupada pelos botões da barra: ficam juntos e centralizados (não vão até os cantos).
+const LARGURA_ABAS = 440;
+
 export default function LayoutAbas() {
+  const { width } = useWindowDimensions();
+  const margemLateral = Math.max(12, (width - LARGURA_ABAS) / 2);
   return (
     <MesProvider>
       <Tabs
@@ -23,7 +28,8 @@ export default function LayoutAbas() {
           headerShown: false,
           tabBarActiveTintColor: cores.primaria,
           tabBarInactiveTintColor: cores.textoSuave,
-          tabBarStyle: { backgroundColor: cores.barraNavegacao, borderTopColor: cores.borda },
+          tabBarStyle: { backgroundColor: cores.barraNavegacao, borderTopColor: cores.borda, paddingHorizontal: margemLateral },
+          tabBarLabelPosition: 'below-icon',
           tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
           sceneStyle: { backgroundColor: cores.fundo },
         }}
