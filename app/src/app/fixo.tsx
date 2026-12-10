@@ -4,8 +4,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 
 import { Botao, BotaoExcluir, Campo, CampoValor, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
-import { proximaOcorrencia } from '@/lib/assinaturas';
-import { centavosParaValor, dataIso, isoParaBr, paraCentavos } from '@/lib/formato';
+import { numeroParcela, proximaOcorrencia, somarMeses } from '@/lib/assinaturas';
+import { centavosParaValor, dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Assinatura, Tipo } from '@/lib/types';
 
@@ -25,7 +25,17 @@ function Formulario({ existente }: { existente?: Assinatura }) {
   const [dia, setDia] = useState(existente ? String(existente.dia) : '');
   const [categoriaId, setCategoriaId] = useState<string | null>(existente?.categoria_id ?? null);
   const [ativa, setAtiva] = useState(existente?.ativa ?? true);
+  const [parcelado, setParcelado] = useState(!!existente?.parcelas);
+  const [totalParcelas, setTotalParcelas] = useState(existente?.parcelas ? String(existente.parcelas) : '');
+  const [parcelaAtual, setParcelaAtual] = useState(
+    existente?.parcelas ? String(numeroParcela(existente, existente.proximo)) : '1',
+  );
   const [erro, setErro] = useState<string | null>(null);
+  const totalNum = Number(totalParcelas);
+  const atualNum = Number(parcelaAtual);
+  const parcelasValidas =
+    Number.isInteger(totalNum) && totalNum >= 1 && totalNum <= 360 &&
+    Number.isInteger(atualNum) && atualNum >= 1 && atualNum <= totalNum;
 
   const diaNum = Number(dia);
   const diaValido = Number.isInteger(diaNum) && diaNum >= 1 && diaNum <= 31;
@@ -40,11 +50,15 @@ function Formulario({ existente }: { existente?: Assinatura }) {
     if (centavos <= 0) return setErro('Informe um valor maior que zero');
     if (!descricao.trim()) return setErro('Informe uma descrição');
     if (!diaValido) return setErro('Informe o dia do mês (1 a 31)');
+    if (parcelado && !parcelasValidas) return setErro('Parcelas: total de 1 a 360 e próxima parcela entre 1 e o total');
+    const proximo = calcularProximo();
     salvar(
       'assinaturas',
       {
         tipo, valor: centavosParaValor(centavos), descricao: descricao.trim(), categoria_id: categoriaId,
-        dia: diaNum, proximo: calcularProximo(), ativa,
+        dia: diaNum, proximo, ativa, pago_mes: existente?.pago_mes ?? null,
+        parcelas: parcelado ? totalNum : null,
+        parcela_inicio: parcelado ? somarMeses(proximo.slice(0, 7), 1 - atualNum) : null,
       },
       existente?.id,
     );
@@ -76,6 +90,46 @@ function Formulario({ existente }: { existente?: Assinatura }) {
             Próximo lançamento: {isoParaBr(calcularProximo())}
             {diaNum > 28 ? ' (em meses mais curtos, no último dia)' : ''}
           </Text>
+        )}
+
+        <Text style={s.rotulo}>Duração</Text>
+        <View style={s.linha}>
+          <Chip texto="Todo mês" ativo={!parcelado} onPress={() => setParcelado(false)} />
+          <Chip texto="Parcelado" ativo={parcelado} onPress={() => setParcelado(true)} />
+        </View>
+        {parcelado && (
+          <>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Campo
+                  rotulo="Total de parcelas"
+                  value={totalParcelas}
+                  onChangeText={(t) => setTotalParcelas(t.replace(/\D/g, '').slice(0, 3))}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  placeholder="Ex.: 10"
+                  maxLength={3}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Campo
+                  rotulo="Próxima parcela nº"
+                  value={parcelaAtual}
+                  onChangeText={(t) => setParcelaAtual(t.replace(/\D/g, '').slice(0, 3))}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  placeholder="1"
+                  maxLength={3}
+                />
+              </View>
+            </View>
+            {parcelasValidas && diaValido && (
+              <Text style={s.dica}>
+                Faltam {totalNum - atualNum + 1} de {totalNum} ({formatarMoeda(centavos * (totalNum - atualNum + 1))}) · última em{' '}
+                {mesBr(somarMeses(calcularProximo().slice(0, 7), totalNum - atualNum))}
+              </Text>
+            )}
+          </>
         )}
 
         <Text style={s.rotulo}>Categoria</Text>
@@ -120,6 +174,8 @@ function Formulario({ existente }: { existente?: Assinatura }) {
     </KeyboardAvoidingView>
   );
 }
+
+const mesBr = (mes: string) => `${mes.slice(5)}/${mes.slice(0, 4)}`;
 
 const s = StyleSheet.create({
   conteudo: { padding: 16, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' },

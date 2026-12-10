@@ -94,6 +94,9 @@ def sincronizar(
                 "proximo": item.proximo,
                 "ativa": item.ativa,
             }
+            for campo in ("pago_mes", "parcelas", "parcela_inicio"):  # APK antigo não envia: mantém o salvo
+                if campo in item.model_fields_set:
+                    campos[campo] = getattr(item, campo)
             _aplicar(db, models.Assinatura, item, usuario.id, versao, ignorados, campos)
         for item in dados.cofres:
             campos = {"nome": item.nome, "meta": item.meta}

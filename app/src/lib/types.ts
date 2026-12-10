@@ -53,6 +53,9 @@ export interface Assinatura {
   dia: number; // 1..31
   proximo: string; // "AAAA-MM-DD" do próximo lançamento
   ativa: boolean;
+  pago_mes?: string | null; // "AAAA-MM" do mês marcado como pago
+  parcelas?: number | null; // total de parcelas; vazio = sem fim
+  parcela_inicio?: string | null; // "AAAA-MM" da 1ª parcela
   excluido: boolean;
   modificado_em: string;
 }

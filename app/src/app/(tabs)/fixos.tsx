@@ -7,17 +7,23 @@ import { BotaoAdicionar } from '@/components/BotaoAdicionar';
 import { Cabecalho } from '@/components/Cabecalho';
 import { Carregando, Cartao, cores } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
-import { formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
+import { dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
+import { encerrada, numeroParcela, quitada } from '@/lib/assinaturas';
 import type { Assinatura } from '@/lib/types';
 
 export default function Fixos() {
   const { pronto, assinaturas } = useDados();
+  const mesAtual = dataIso().slice(0, 7);
+  const vale = (a: Assinatura) => a.ativa && !encerrada(a, mesAtual);
   const ordenadas = useMemo(
-    () => [...assinaturas].sort((a, b) => Number(b.ativa) - Number(a.ativa) || a.dia - b.dia),
-    [assinaturas],
+    () => [...assinaturas].sort((a, b) => Number(vale(b)) - Number(vale(a)) || a.dia - b.dia),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assinaturas, mesAtual],
   );
+  const contas = assinaturas.filter((a) => vale(a) && a.tipo === 'despesa');
+  const pagas = contas.filter((a) => a.pago_mes === mesAtual).length;
   const total = (tipo: 'receita' | 'despesa') =>
-    assinaturas.filter((a) => a.ativa && a.tipo === tipo).reduce((n, a) => n + paraCentavos(a.valor), 0);
+    assinaturas.filter((a) => vale(a) && a.tipo === tipo).reduce((n, a) => n + paraCentavos(a.valor), 0);
 
   return (
     <View style={s.tela}>
@@ -42,12 +48,17 @@ export default function Fixos() {
                   <Text style={[s.total, { color: cores.receita }]}>{formatarMoeda(total('receita'))}</Text>
                 </View>
               </View>
+              {contas.length > 0 && (
+                <Text style={s.pagas}>
+                  Pagas este mês: <Text style={{ color: cores.receita }}>{pagas} de {contas.length}</Text>
+                </Text>
+              )}
               <Text style={s.explicacao}>
                 Assinaturas, contas e salário: o app lança no extrato automaticamente todo mês, no dia escolhido.
               </Text>
             </Cartao>
           }
-          renderItem={({ item }) => <ItemFixo a={item} />}
+          renderItem={({ item }) => <ItemFixo a={item} mesAtual={mesAtual} />}
           ListEmptyComponent={<Text style={s.vazio}>Nenhum gasto fixo ainda.{'\n'}Toque em + para cadastrar (ex.: Netflix, aluguel).</Text>}
         />
       )}
@@ -56,13 +67,25 @@ export default function Fixos() {
   );
 }
 
-function ItemFixo({ a }: { a: Assinatura }) {
+function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
+  const { salvar } = useDados();
   const despesa = a.tipo === 'despesa';
+  const fim = encerrada(a, mesAtual);
+  const valendo = a.ativa && !fim;
+  const n = numeroParcela(a, a.proximo);
+  const podePagar = despesa && valendo;
+  const paga = podePagar && a.pago_mes === mesAtual;
+
+  function alternarPago() {
+    const { id, excluido, modificado_em, ...dados } = a;
+    salvar('assinaturas', { ...dados, pago_mes: paga ? null : mesAtual }, id);
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/fixo', params: { id: a.id } })}
-      style={({ pressed }) => [s.item, { opacity: pressed ? 0.85 : a.ativa ? 1 : 0.6 }]}
+      style={({ pressed }) => [s.item, { opacity: pressed ? 0.85 : valendo ? 1 : 0.6 }]}
     >
       <View style={s.icone}>
         <Ionicons name="repeat" size={20} color={cores.primaria} />
@@ -70,12 +93,37 @@ function ItemFixo({ a }: { a: Assinatura }) {
       <View style={{ flex: 1 }}>
         <Text style={s.nome} numberOfLines={1}>{a.descricao}</Text>
         <Text style={s.sub}>
-          {a.ativa ? `Todo dia ${a.dia} · próximo: ${isoParaBr(a.proximo)}` : 'Pausado'}
+          {!a.ativa
+            ? 'Pausado'
+            : fim
+              ? `Quitado · ${a.parcelas} parcelas`
+              : quitada(a)
+                ? `Última parcela (${a.parcelas}/${a.parcelas}) lançada`
+                : n !== null
+                  ? `Parcela ${n} de ${a.parcelas} · ${isoParaBr(a.proximo)}`
+                  : `Todo dia ${a.dia} · próximo: ${isoParaBr(a.proximo)}`}
         </Text>
+        {paga && <Text style={s.paga}>Paga este mês</Text>}
       </View>
       <Text style={[s.valor, { color: despesa ? cores.despesa : cores.receita }]}>
         {despesa ? '−' : '+'} {formatarMoeda(paraCentavos(a.valor))}
       </Text>
+      {podePagar && (
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: paga }}
+          accessibilityLabel={paga ? 'Desmarcar como paga' : 'Marcar como paga'}
+          onPress={alternarPago}
+          hitSlop={10}
+          style={({ pressed }) => [s.check, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Ionicons
+            name={paga ? 'checkmark-circle' : 'ellipse-outline'}
+            size={22}
+            color={paga ? cores.receita : cores.textoSuave}
+          />
+        </Pressable>
+      )}
     </Pressable>
   );
 }
@@ -98,5 +146,8 @@ const s = StyleSheet.create({
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   valor: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  pagas: { fontSize: 13, color: cores.textoSuave, fontWeight: '600', marginTop: 10 },
+  paga: { fontSize: 12, color: cores.receita, fontWeight: '600', marginTop: 2 },
+  check: { marginLeft: 10 },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginTop: 32, lineHeight: 22 },
 });

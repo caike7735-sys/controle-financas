@@ -261,3 +261,39 @@ def test_sync_sem_listas_novas_continua_funcionando(client):
     eu = registrar(client)
     r = client.post("/sync", json={"desde": 0, "categorias": [], "transacoes": []}, headers=eu)
     assert r.status_code == 200 and r.json()["dividas"] == []
+
+
+def test_assinatura_marcar_paga(client):
+    eu = registrar(client)
+    base = {"id": str(uuid.uuid4()), "descricao": "Luz", "valor": "150.00", "tipo": "despesa",
+            "dia": 10, "proximo": "2027-01-10"}
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "pago_mes": "2026-12", "modificado_em": "2026-12-10T12:00:00Z"}]})
+    assert r.status_code == 200, r.text
+    assert r.json()["assinaturas"][0]["pago_mes"] == "2026-12"
+
+    # APK antigo (sem o campo) não apaga a marcação.
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "valor": "160.00", "modificado_em": "2026-12-10T13:00:00Z"}]})
+    a = r.json()["assinaturas"][0]
+    assert a["pago_mes"] == "2026-12" and a["valor"] == "160.00"
+
+    # Desmarcar e formato inválido.
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "pago_mes": None, "modificado_em": "2026-12-10T14:00:00Z"}]})
+    assert r.json()["assinaturas"][0]["pago_mes"] is None
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "pago_mes": "2026-13", "modificado_em": "2026-12-10T15:00:00Z"}]})
+    assert r.status_code == 422
+
+    # Parcelas: salva, APK antigo não apaga, limites validados.
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "parcelas": 10, "parcela_inicio": "2026-10", "modificado_em": "2026-12-10T16:00:00Z"}]})
+    a = r.json()["assinaturas"][0]
+    assert a["parcelas"] == 10 and a["parcela_inicio"] == "2026-10"
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "modificado_em": "2026-12-10T17:00:00Z"}]})
+    assert r.json()["assinaturas"][0]["parcelas"] == 10
+    r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
+        {**base, "parcelas": 0, "modificado_em": "2026-12-10T18:00:00Z"}]})
+    assert r.status_code == 422

@@ -96,3 +96,9 @@ App pessoal em **React Native (Expo)**, um único código:
 - **APK v3 pronto** (versionCode 3, visual novo, API na Vercel): https://expo.dev/artifacts/eas/JEHhUKnTARwYCH6FIFZelko8uT8wVyIn8pCmtWAVtx0.apk
 - Correção Android: `Degrade` mede o tamanho real (onLayout) — no Android o SVG com "100%" não preenchia o cartão/cabeçalho. Receitas/Despesas do cartão de saldo abrem o Extrato filtrado (`/extrato?filtro=receita|despesa`). APK v4 (versionCode 4).
 - 2026-12-09: iPhone (PWA) — `AreaSegura` garante margens do entalhe/tracinho; barra de abas mais alta (74px + área segura), centralizada (máx. 440px), ícones 26px e nomes inteiros. Auditoria: expo-font instalado, react-native 0.88.2, `voltar` duplicado removido (expo-doctor 20/20). APK v4 cancelado; APK v5 (versionCode 5) com tudo isso.
+
+## 2026-12-10 — Gastos fixos: "paga este mês" e parcelas
+- Assinaturas ganharam `pago_mes` ("AAAA-MM"), `parcelas` (total; vazio = sem fim) e `parcela_inicio` ("AAAA-MM" da 1ª). Migração `d1f3a9b27c10`. No `/sync` esses campos só são gravados se o app enviar (APK antigo não apaga). 12 testes.
+- Lista de Gastos fixos: círculo discreto à direita das despesas ativas marca/desmarca "Paga este mês" (vale só para o mês atual; no mês seguinte volta a ficar em aberto). Cartão mostra "Pagas este mês: X de Y".
+- Parcelado (Duração → Parcelado; total + nº da próxima parcela): lança "Descrição (n/N)" no extrato, para após a última, mostra "Parcela n de N", "Última parcela lançada" e depois "Quitado" (fora dos totais, no fim da lista). Formulário mostra quanto falta e o mês da última. Lógica em `lib/assinaturas.ts` (`numeroParcela`, `quitada`, `encerrada`, `somarMeses`).
+- Testado local (API + Expo web com banco temporário). Falta: push (deploy da API/PWA na Vercel) e APK v6.

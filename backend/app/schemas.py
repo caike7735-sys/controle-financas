@@ -14,6 +14,7 @@ def _para_utc(dt: datetime) -> datetime:
 # Datas/horas sempre em UTC (sem fuso = UTC).
 DataHoraUtc = Annotated[datetime, AfterValidator(_para_utc)]
 Nome = Annotated[str, Field(min_length=1, max_length=100)]
+MES = r"^\d{4}-(0[1-9]|1[0-2])$"  # "AAAA-MM"
 Descricao = Annotated[str, Field(min_length=1, max_length=200)]
 Valor = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 
@@ -149,6 +150,9 @@ class AssinaturaSync(SincronizavelSync):
     dia: int = Field(ge=1, le=31)
     proximo: date
     ativa: bool = True
+    pago_mes: str | None = Field(None, pattern=MES)
+    parcelas: int | None = Field(None, ge=1, le=360)
+    parcela_inicio: str | None = Field(None, pattern=MES)
 
 
 class CofreSync(SincronizavelSync):

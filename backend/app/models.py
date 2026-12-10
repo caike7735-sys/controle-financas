@@ -84,6 +84,9 @@ class Assinatura(Sincronizavel, Base):
     dia: Mapped[int] = mapped_column(SmallInteger)  # 1..31
     proximo: Mapped[date] = mapped_column(Date)
     ativa: Mapped[bool] = mapped_column(Boolean, default=True)
+    pago_mes: Mapped[str | None] = mapped_column(String(7), nullable=True)  # "AAAA-MM" marcado como pago
+    parcelas: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)  # total; None = sem fim
+    parcela_inicio: Mapped[str | None] = mapped_column(String(7), nullable=True)  # "AAAA-MM" da 1ª parcela
 
 
 class Cofre(Sincronizavel, Base):
