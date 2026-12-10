@@ -7,6 +7,12 @@ App pessoal em **React Native (Expo)**, um único código:
 - Cada um com login próprio; ninguém vê os dados do outro.
 - Funciona **com e sem internet** (offline-first: dados locais + sincronização com a API).
 
+## Status atual (2026-12-10)
+- **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app (Vercel, deploy automático a cada push no `main`). Banco: Turso.
+- **APK v6** (versionCode 6) instalado no Android. PWA atualizado no iPhone.
+- Render e UptimeRobot não são mais usados (histórico abaixo).
+- Nada pendente. Token do Turso mantido (decisão do usuário: o print só foi enviado ao assistente).
+
 ## 2026-12-09 — Backend (etapa 1 concluída)
 - Stack: Python 3.14 + FastAPI + SQLAlchemy 2 + SQLite (`backend/financas.db`; trocar via `DATABASE_URL`).
 - Estrutura: `backend/app/` → `main`, `config`, `database`, `models`, `schemas`, `security`, `routers/{auth,categorias,transacoes,sync}`; testes em `backend/tests/`.
@@ -51,7 +57,7 @@ App pessoal em **React Native (Expo)**, um único código:
 - Verificado em produção: /health 200, login inexistente 401 (tabelas criadas no Turso), sem token 401, /docs 404, HTTP→HTTPS. Nenhuma conta de teste criada em produção.
 - App: `src/lib/config.ts` usa a API de produção no build final; em dev usa `EXPO_PUBLIC_API_URL` do `app/.env` (já apontando para produção) ou a API local se o .env estiver vazio.
 
-## 2026-12-09 — Etapa 4 (em andamento)
+## 2026-12-09 — Etapa 4 (concluída)
 - **PWA publicado:** https://controle-financas-web.onrender.com (site estático no Render, mesmo Blueprint; deploy a cada push).
   - `app/public/`: `index.html` (meta tags iPhone, manifest, registro do SW), `manifest.json`, `sw.js`, `icons/`.
   - `npm run build:web` = `expo export --platform web` + `scripts/gerar-sw.js` (grava no SW a lista de todos os arquivos do build → app abre offline desde a 1ª visita; cache versionado por hash).
@@ -86,7 +92,7 @@ App pessoal em **React Native (Expo)**, um único código:
 - Sem "sono": UptimeRobot deixa de ser necessário.
 - Verificado: /health 200 (~0,9 s a frio), login inexistente 401 (Turso ok, migrações aplicadas), CORS só para o PWA, PWA 200 com SW ativo e bundle apontando para a API da Vercel.
 - Render: serviços controle-financas-api/web apagados e Blueprint "finança" desconectado (o serviço "endemias" é de outro projeto). APK v2 (versionCode 2): build https://expo.dev/accounts/caah988/projects/controle-financas/builds/630f4158-b882-42f4-8d3c-22d491245511
-- Pendente: instalar APK v2, esposa reinstalar o PWA pelo novo endereço, apagar monitor do UptimeRobot, trocar o token do Turso (apareceu em print).
+- Pós-migração (2026-12-10): APK v6 instalado, PWA da esposa atualizado, UptimeRobot fora de uso. Token do Turso mantido (decisão do usuário).
 
 ## 2026-12-09 — Visual novo (estilo app de banco escuro, referência do usuário)
 - Tema escuro é o padrão (sem preferência salva): fundo azul-marinho `#0A0D24`, cartões `#141938` com borda, destaque violeta `#7C5CFF`.
