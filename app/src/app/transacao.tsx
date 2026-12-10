@@ -1,4 +1,4 @@
-import { Href, router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,14 +7,10 @@ import { useDados } from '@/contexts/DadosContext';
 import {
   brParaIso, centavosParaValor, dataIso, formatarCentavos, isoParaBr, mascararData, paraCentavos,
 } from '@/lib/formato';
+import { voltar } from '@/lib/navegacao';
 import type { Tipo, Transacao } from '@/lib/types';
 
 const MAX_DIGITOS = 12; // limite da API: 9.999.999.999,99
-
-function voltar() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/' as Href); // início (grupo das abas)
-}
 
 export default function TelaTransacao() {
   const { id } = useLocalSearchParams<{ id?: string }>();
