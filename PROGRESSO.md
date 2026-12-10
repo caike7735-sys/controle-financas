@@ -10,6 +10,7 @@ App pessoal em **React Native (Expo)**, um único código:
 ## Status atual (2026-12-10)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app (Vercel, deploy automático a cada push no `main`). Banco: Turso.
 - **APK v6** (versionCode 6) instalado no Android. PWA atualizado no iPhone.
+- **Repositório público** (licença MIT), CI no GitHub Actions (pytest + tsc a cada push), APK v6 na Release `v1.0.6`. Novos APKs: publicar também como Release.
 - Render e UptimeRobot não são mais usados (histórico abaixo).
 - Nada pendente. Token do Turso mantido (decisão do usuário: o print só foi enviado ao assistente).
 
