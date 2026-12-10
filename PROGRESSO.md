@@ -101,4 +101,6 @@ App pessoal em **React Native (Expo)**, um único código:
 - Assinaturas ganharam `pago_mes` ("AAAA-MM"), `parcelas` (total; vazio = sem fim) e `parcela_inicio` ("AAAA-MM" da 1ª). Migração `d1f3a9b27c10`. No `/sync` esses campos só são gravados se o app enviar (APK antigo não apaga). 12 testes.
 - Lista de Gastos fixos: círculo discreto à direita das despesas ativas marca/desmarca "Paga este mês" (vale só para o mês atual; no mês seguinte volta a ficar em aberto). Cartão mostra "Pagas este mês: X de Y".
 - Parcelado (Duração → Parcelado; total + nº da próxima parcela): lança "Descrição (n/N)" no extrato, para após a última, mostra "Parcela n de N", "Última parcela lançada" e depois "Quitado" (fora dos totais, no fim da lista). Formulário mostra quanto falta e o mês da última. Lógica em `lib/assinaturas.ts` (`numeroParcela`, `quitada`, `encerrada`, `somarMeses`).
-- Testado local (API + Expo web com banco temporário). Falta: push (deploy da API/PWA na Vercel) e APK v6.
+- Testado local (API + Expo web com banco temporário). Publicado (commit b6c7461, Vercel).
+- **APK v6 pronto** (versionCode 6): https://expo.dev/artifacts/eas/j5dJVsWojg829zjQk2eamrmw6iGcwZwrSqzGw21eU3I.apk
+- Auditoria: sem arquivos/deps mortos; removidas cores antigas do app.json; `financas.db` local recriado com o esquema novo. README do projeto criado.
