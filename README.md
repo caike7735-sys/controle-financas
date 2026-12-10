@@ -1,5 +1,8 @@
 # 💰 Controle de Finanças
 
+[![CI](https://github.com/caike7735-sys/controle-financas/actions/workflows/ci.yml/badge.svg)](https://github.com/caike7735-sys/controle-financas/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
 Aplicativo de finanças pessoais **multiplataforma** (Android + iPhone/web) com **funcionamento offline** e sincronização automática na nuvem.
 
 Um único código em React Native gera o **APK para Android** e o **PWA para iPhone**. Cada usuário tem login próprio e só vê os próprios dados.
@@ -29,7 +32,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | **Banco** | Turso (libSQL) em produção, SQLite em desenvolvimento |
 | **Segurança** | JWT, senhas com Argon2, limite de tentativas de login, CORS restrito |
 | **Deploy** | Vercel (API serverless + PWA), EAS Build (APK) |
-| **Testes** | pytest |
+| **Testes** | pytest, TypeScript (CI no GitHub Actions) |
 
 ## 🏗️ Arquitetura
 
@@ -82,3 +85,12 @@ npx expo start                       # Expo Go (Android) ou "w" para web
 ```
 
 Para apontar o app para outra API, copie `app/.env.example` para `app/.env`.
+
+## 📲 Experimente
+
+- **Web/iPhone (PWA):** https://controle-financas-gules.vercel.app — no iPhone, abra no Safari e use *Compartilhar → Adicionar à Tela de Início*.
+- **Android:** baixe o APK na página de [Releases](https://github.com/caike7735-sys/controle-financas/releases).
+
+## 📄 Licença
+
+[MIT](LICENSE)
