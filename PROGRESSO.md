@@ -95,3 +95,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - APK v2 (sem o visual) cancelado; APK v3 (versionCode 3) com o visual novo.
 - **APK v3 pronto** (versionCode 3, visual novo, API na Vercel): https://expo.dev/artifacts/eas/JEHhUKnTARwYCH6FIFZelko8uT8wVyIn8pCmtWAVtx0.apk
 - Correção Android: `Degrade` mede o tamanho real (onLayout) — no Android o SVG com "100%" não preenchia o cartão/cabeçalho. Receitas/Despesas do cartão de saldo abrem o Extrato filtrado (`/extrato?filtro=receita|despesa`). APK v4 (versionCode 4).
+- 2026-12-09: iPhone (PWA) — `AreaSegura` garante margens do entalhe/tracinho; barra de abas mais alta (74px + área segura), centralizada (máx. 440px), ícones 26px e nomes inteiros. Auditoria: expo-font instalado, react-native 0.88.2, `voltar` duplicado removido (expo-doctor 20/20). APK v4 cancelado; APK v5 (versionCode 5) com tudo isso.
