@@ -4,12 +4,13 @@ import { type ColorValue, useWindowDimensions } from 'react-native';
 
 import { cores } from '@/components/ui';
 import { MesProvider } from '@/contexts/MesContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type NomeIcone = keyof typeof Ionicons.glyphMap;
 
 const icone = (ativo: NomeIcone, inativo: NomeIcone) =>
   function Icone({ color, focused }: { color: ColorValue; focused: boolean }) {
-    return <Ionicons name={focused ? ativo : inativo} size={24} color={color as string} />;
+    return <Ionicons name={focused ? ativo : inativo} size={26} color={color as string} />;
   };
 
 // Esconde o botão da barra mas mantém a tela acessível (`href: null` bloqueia a rota nesta versão).
@@ -21,6 +22,8 @@ const LARGURA_ABAS = 440;
 export default function LayoutAbas() {
   const { width } = useWindowDimensions();
   const margemLateral = Math.max(12, (width - LARGURA_ABAS) / 2);
+  // Barra mais alta (ícone + nome com folga), somando o espaço do tracinho de "home" do iPhone.
+  const { bottom } = useSafeAreaInsets();
   return (
     <MesProvider>
       <Tabs
@@ -28,9 +31,17 @@ export default function LayoutAbas() {
           headerShown: false,
           tabBarActiveTintColor: cores.primaria,
           tabBarInactiveTintColor: cores.textoSuave,
-          tabBarStyle: { backgroundColor: cores.barraNavegacao, borderTopColor: cores.borda, paddingHorizontal: margemLateral },
+          tabBarStyle: {
+            backgroundColor: cores.barraNavegacao,
+            borderTopColor: cores.borda,
+            paddingHorizontal: margemLateral,
+            height: 74 + bottom,
+            paddingTop: 6,
+            paddingBottom: 8 + bottom,
+          },
+          tabBarItemStyle: { paddingVertical: 2 },
           tabBarLabelPosition: 'below-icon',
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+          tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2, flexShrink: 0 },
           sceneStyle: { backgroundColor: cores.fundo },
         }}
       >
