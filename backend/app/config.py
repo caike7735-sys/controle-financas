@@ -42,5 +42,5 @@ CORS_ORIGINS = [
     ).split(",")
     if o.strip()
 ]
-# Regex opcional de origens liberadas (ex.: endereço do PWA no Render, que pode ganhar sufixo).
+# Regex opcional de origens liberadas (ex.: domínio do PWA na Vercel).
 CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None

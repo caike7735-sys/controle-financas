@@ -18,15 +18,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.controlefinancas.app",
-      "versionCode": 5
+      "versionCode": 6
     },
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
       "name": "Controle de Finanças",
-      "shortName": "Finanças",
-      "themeColor": "#0F766E",
-      "backgroundColor": "#F8FAFC"
+      "shortName": "Finanças"
     },
     "plugins": [
       "expo-router",
