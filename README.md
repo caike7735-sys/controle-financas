@@ -9,6 +9,16 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ---
 
+## 📸 Telas
+
+| Início | Extrato | Gastos fixos |
+|:---:|:---:|:---:|
+| <img src="docs/prints/inicio.png" width="230" alt="Início"> | <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/fixos.png" width="230" alt="Gastos fixos"> |
+| **Dívidas** | **Cofres** | |
+| <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | |
+
+<sub>Dados fictícios de demonstração.</sub>
+
 ## ✨ Funcionalidades
 
 - **Painel do mês:** saldo, receitas x despesas, gráfico de rosca por categoria e barras dos últimos 6 meses.
