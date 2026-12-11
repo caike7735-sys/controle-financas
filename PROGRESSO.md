@@ -111,4 +111,9 @@ App pessoal em **React Native (Expo)**, um único código:
 - Testado local (API + Expo web com banco temporário). Publicado (commit b6c7461, Vercel).
 - **APK v6 pronto** (versionCode 6): https://expo.dev/artifacts/eas/j5dJVsWojg829zjQk2eamrmw6iGcwZwrSqzGw21eU3I.apk
 - Auditoria: sem arquivos/deps mortos; removidas cores antigas do app.json; `financas.db` local recriado com o esquema novo. README do projeto criado.
-- 2026-12-11: iPhone (PWA) — o iOS terminava a página ~34px antes do fim da tela (faixa escura sob a barra). Correção: NÃO esticar o `#root` além da área visível (o iOS não desenha o que passa dela → ícones cortados; testado com altura fixa e com position: fixed). Solução: `AreaSegura` desconta da margem de baixo a faixa escondida (screen.height − innerHeight, até 60px) e o fundo da página tem a cor da barra, fundo da página = cor da barra, barra de abas compacta e responsiva (ícones 20/22, nomes 10/11 conforme largura). Publicado (commit 6f0b59e, Vercel).
+- 2026-12-11: barra de abas do iPhone (PWA) ajustada (commit e52a2c5, Vercel):
+  - Barra compacta e responsiva só na PWA: ícones 22 / nomes 11 (telas < 360px: 20 / 10).
+  - `AreaSegura`: no app instalado, o iOS pode mostrar a página só até ~47px antes do fim da tela; essa faixa escondida (screen.height − innerHeight, até 60px) é descontada da margem de baixo e a barra encosta nela (`iphoneComFaixaEscondida`). O app usa só a área visível (o iOS não desenha o que passa dela).
+  - `public/index.html`: fundo da página = cor da barra (`#0E1230` escuro / `#FFFFFF` claro) → a faixa de baixo parece parte da barra.
+  - Android: barra idêntica ao APK v6 (ícones 26, altura 74 + área segura) — `Platform.OS === 'android'` em `(tabs)/_layout.tsx`. versionCode continua 6 (subir para 7 no próximo APK).
+  - Limpeza: `MAX_DIGITOS` exportado só de `components/ui.tsx`; caches locais removidos; histórico do GitHub organizado (ajustes da barra num único commit).
