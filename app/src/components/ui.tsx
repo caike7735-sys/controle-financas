@@ -92,7 +92,7 @@ export function Campo({ rotulo, ...props }: TextInputProps & { rotulo: string })
   );
 }
 
-const MAX_DIGITOS = 12; // limite da API: 9.999.999.999,99
+export const MAX_DIGITOS = 12; // limite da API: 9.999.999.999,99
 
 /** Campo de valor em centavos: digitar "1234" mostra "12,34". */
 export function CampoValor({ rotulo = 'Valor (R$)', centavos, onChange, cor = cores.texto, autoFocus }: {

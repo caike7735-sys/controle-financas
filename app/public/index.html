@@ -36,13 +36,13 @@
       }
     </style>
     <script>
-      // Tema escuro (padrão): pinta o fundo antes do app carregar (evita "flash" claro).
+      // Fundo da página = cor da barra de abas: no iPhone (app instalado) a faixa abaixo do app,
+      // onde fica o tracinho de "home", mostra esse fundo — assim ela parece parte da barra.
+      // Tema escuro é o padrão (também evita "flash" claro ao abrir).
       try {
-        var t = localStorage.getItem('tema');
-        if (t !== 'claro') {
-          document.documentElement.style.backgroundColor = '#0A0D24';
-          document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = '#0A0D24'; });
-        }
+        var fundo = localStorage.getItem('tema') === 'claro' ? '#FFFFFF' : '#0E1230';
+        document.documentElement.style.backgroundColor = fundo;
+        document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = fundo; });
       } catch (e) {}
     </script>
   </head>

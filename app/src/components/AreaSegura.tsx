@@ -24,12 +24,16 @@ function medirCss(): Margens {
 }
 
 /** App instalado no iPhone (tela de início): se o iOS informar 0, usa as medidas padrão. */
-function comPadraoDoIphone(m: Margens): Margens {
+function iphoneInstalado(): boolean {
   const ios = /iPhone|iPod/.test(navigator.userAgent);
   const instalado =
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     window.matchMedia?.('(display-mode: standalone)').matches;
-  if (!ios || !instalado) return m;
+  return ios && !!instalado;
+}
+
+function comPadraoDoIphone(m: Margens): Margens {
+  if (!iphoneInstalado()) return m;
   const comEntalhe = Math.max(window.screen.width, window.screen.height) >= 812;
   return {
     ...m,
@@ -38,8 +42,30 @@ function comPadraoDoIphone(m: Margens): Margens {
   };
 }
 
+/**
+ * iPhone com o app instalado: às vezes o iOS mostra a página só até um pouco antes do fim da tela
+ * (o que passa disso não é desenhado; a faixa recebe a cor de fundo = cor da barra). Essa faixa já
+ * serve de espaço para o tracinho de "home", então é descontada da margem de baixo — a barra
+ * fica rente à área visível, sem cortar ícones. Quando o iOS mostra a tela inteira, a faixa é 0.
+ */
+function faixaEscondida(): number {
+  if (!iphoneInstalado() || window.innerHeight <= window.innerWidth) return 0;
+  const alturaVisivel = window.visualViewport?.height ?? window.innerHeight;
+  return Math.max(0, Math.round(window.screen.height - Math.max(window.innerHeight, alturaVisivel)));
+}
+
+/** iPhone instalado com a faixa escondida embaixo (ela já faz o papel do espaço do tracinho). */
+export function iphoneComFaixaEscondida(): boolean {
+  if (Platform.OS !== 'web') return false;
+  const faixa = faixaEscondida();
+  return faixa > 0 && faixa <= 60;
+}
+
 function medir(): Margens {
-  return comPadraoDoIphone(medirCss());
+  const m = comPadraoDoIphone(medirCss());
+  const faixa = faixaEscondida();
+  // Teclado aberto (faixa grande) não mexe na barra.
+  return faixa > 0 && faixa <= 60 ? { ...m, bottom: Math.max(0, m.bottom - faixa) } : m;
 }
 
 /**
@@ -60,11 +86,13 @@ function AreaSeguraWeb({ children }: { children: ReactNode }) {
     const atualizar = () => setCss(medir());
     window.addEventListener('resize', atualizar);
     window.addEventListener('orientationchange', atualizar);
+    window.visualViewport?.addEventListener('resize', atualizar);
     // O iOS às vezes só informa as margens depois que o app termina de abrir.
     const timers = [setTimeout(atualizar, 300), setTimeout(atualizar, 1500)];
     return () => {
       window.removeEventListener('resize', atualizar);
       window.removeEventListener('orientationchange', atualizar);
+      window.visualViewport?.removeEventListener('resize', atualizar);
       timers.forEach(clearTimeout);
     };
   }, []);
@@ -73,7 +101,8 @@ function AreaSeguraWeb({ children }: { children: ReactNode }) {
     () => ({
       top: Math.max(lib.top, css.top),
       right: Math.max(lib.right, css.right),
-      bottom: Math.max(lib.bottom, css.bottom),
+      // No iPhone instalado vale a medida própria (desconta a faixa escondida).
+      bottom: iphoneInstalado() ? css.bottom : Math.max(lib.bottom, css.bottom),
       left: Math.max(lib.left, css.left),
     }),
     [lib.top, lib.right, lib.bottom, lib.left, css.top, css.right, css.bottom, css.left],

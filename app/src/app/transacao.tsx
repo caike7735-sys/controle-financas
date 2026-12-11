@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Botao, Campo, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
+import { Botao, Campo, Carregando, Chip, cores, MAX_DIGITOS, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import {
   brParaIso, centavosParaValor, dataIso, formatarCentavos, isoParaBr, mascararData, paraCentavos,
@@ -10,7 +10,6 @@ import {
 import { voltar } from '@/lib/navegacao';
 import type { Tipo, Transacao } from '@/lib/types';
 
-const MAX_DIGITOS = 12; // limite da API: 9.999.999.999,99
 
 export default function TelaTransacao() {
   const { id } = useLocalSearchParams<{ id?: string }>();
