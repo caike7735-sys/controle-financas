@@ -18,7 +18,7 @@ App pessoal em **React Native (Expo)**, um único código:
 - Stack: Python 3.14 + FastAPI + SQLAlchemy 2 + SQLite (`backend/financas.db`; trocar via `DATABASE_URL`).
 - Estrutura: `backend/app/` → `main`, `config`, `database`, `models`, `schemas`, `security`, `routers/{auth,categorias,transacoes,sync}`; testes em `backend/tests/`.
 - **Auth** (JWT, senha com Argon2): `POST /auth/registrar`, `POST /auth/login`, `GET /auth/me`. Token: `Authorization: Bearer <token>`, validade 30 dias.
-- **CRUD** de Categorias e Transações, todos filtrados pelo usuário logado; `GET /transacoes/resumo`.
+- ~~CRUD REST de Categorias e Transações~~ (removido em 2026-12-14: o app usa só `/auth` e `/sync`).
 - **Offline/sync**: IDs UUID (podem ser gerados no app), `modificado_em`, exclusão lógica (`excluido`), contador `versao` por usuário.
   - `POST /sync` `{desde, categorias[], transacoes[]}` → aplica alterações do app e devolve `{versao, reset, categorias[], transacoes[], ignorados[]}`.
   - Conflito: vence o `modificado_em` mais recente. `reset=true` = app deve recarregar tudo.
@@ -131,3 +131,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - versionCode 8.
 - ESLint (`eslint-config-expo`, `npm run lint`) adicionado e no CI (job App: tsc + lint). Avisos antigos corrigidos: `DadosContext` (refs de sync declaradas no topo; troca de usuário limpa o estado na renderização, sem efeito), `extrato` (filtro vindo do link ajustado na renderização), `_layout` (imports no topo). Testado no navegador (sync inicial, extrato filtrado, sair).
 - **APK v8 pronto** (versionCode 8, commit 8941dd0 — sem o ESLint/correções de hooks, que entram no próximo): https://expo.dev/artifacts/eas/kf_weWo89epqHJwPY6PpaNe8Wi3hPfOGScXkXbBe-w0.apk
+- API: removidas as rotas REST `/categorias` e `/transacoes` (e seus schemas), sem uso pelo app. Ficam `/auth/*`, `/sync` e `/health`. Testes reescritos para usar o `/sync` (10 testes).

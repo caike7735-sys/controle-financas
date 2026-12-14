@@ -49,23 +49,6 @@ class TokenOut(BaseModel):
     usuario: UsuarioOut
 
 
-# ---------- Categoria ----------
-class CategoriaCreate(BaseModel):
-    id: UUID | None = None  # opcional: o app pode gerar o UUID
-    nome: Nome
-
-
-class CategoriaUpdate(BaseModel):
-    nome: Nome
-
-
-class CategoriaOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: UUID
-    nome: str
-    modificado_em: DataHoraUtc
-
-
 # ---------- Transação ----------
 class TransacaoBase(BaseModel):
     descricao: Descricao
@@ -73,30 +56,6 @@ class TransacaoBase(BaseModel):
     tipo: TipoTransacao
     data: date
     categoria_id: UUID | None = None
-
-
-class TransacaoCreate(TransacaoBase):
-    id: UUID | None = None  # opcional: o app pode gerar o UUID
-
-
-class TransacaoUpdate(BaseModel):
-    descricao: Descricao | None = None
-    valor: Valor | None = None
-    tipo: TipoTransacao | None = None
-    data: date | None = None
-    categoria_id: UUID | None = None
-
-
-class TransacaoOut(TransacaoBase):
-    model_config = ConfigDict(from_attributes=True)
-    id: UUID
-    modificado_em: DataHoraUtc
-
-
-class Resumo(BaseModel):
-    total_receitas: Decimal
-    total_despesas: Decimal
-    saldo: Decimal
 
 
 # ---------- Sincronização ----------

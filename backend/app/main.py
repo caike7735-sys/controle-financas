@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .database import BANCO_REMOTO, Base, engine
-from .routers import auth, categorias, sync, transacoes
+from .routers import auth, sync
 
 
 def _migrar() -> None:
@@ -58,8 +58,6 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
-app.include_router(categorias.router)
-app.include_router(transacoes.router)
 app.include_router(sync.router)
 
 

@@ -48,79 +48,48 @@ def test_autenticacao(client):
     assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "errada123"}).status_code == 401
     assert client.post("/auth/login", json={"email": "ninguem@teste.com", "senha": "senha12345"}).status_code == 401
     assert client.get("/auth/me", headers=h).json()["email"] == "eu@teste.com"
-    assert client.get("/categorias").status_code == 401
-    assert client.get("/categorias", headers={"Authorization": "Bearer invalido"}).status_code == 401
+    assert client.post("/sync", json={"desde": 0}).status_code == 401
+    assert client.post("/sync", json={"desde": 0}, headers={"Authorization": "Bearer invalido"}).status_code == 401
 
 
-def test_crud_categoria(client):
-    h = registrar(client)
-    r = client.post("/categorias", json={"nome": "Alimentação"}, headers=h)
-    assert r.status_code == 201
-    cid = r.json()["id"]
-    assert client.post("/categorias", json={"nome": "Alimentação"}, headers=h).status_code == 409
-    assert client.put(f"/categorias/{cid}", json={"nome": "Mercado"}, headers=h).json()["nome"] == "Mercado"
-    assert len(client.get("/categorias", headers=h).json()) == 1
-    assert client.delete(f"/categorias/{cid}", headers=h).status_code == 204
-    assert client.get(f"/categorias/{cid}", headers=h).status_code == 404
-    assert client.get("/categorias", headers=h).json() == []
-    # nome liberado após exclusão
-    assert client.post("/categorias", json={"nome": "Alimentação"}, headers=h).status_code == 201
-
-
-def test_crud_transacao_e_resumo(client):
-    h = registrar(client)
-    cid = client.post("/categorias", json={"nome": "Salário"}, headers=h).json()["id"]
-    r = client.post("/transacoes", json={**TRANS, "descricao": "Salário", "valor": "5000", "tipo": "receita", "categoria_id": cid}, headers=h)
-    assert r.status_code == 201
-    tid = r.json()["id"]
-    client.post("/transacoes", json={**TRANS, "valor": "1500.50"}, headers=h)
-
-    assert len(client.get("/transacoes", params={"tipo": "despesa"}, headers=h).json()) == 1
-    r = client.put(f"/transacoes/{tid}", json={"valor": "5200"}, headers=h)
-    assert r.status_code == 200 and float(r.json()["valor"]) == 5200
-
-    resumo = client.get("/transacoes/resumo", headers=h).json()
-    assert float(resumo["total_receitas"]) == 5200
-    assert float(resumo["total_despesas"]) == 1500.5
-    assert float(resumo["saldo"]) == 3699.5
-
-    client.delete(f"/categorias/{cid}", headers=h)
-    assert client.get(f"/transacoes/{tid}", headers=h).json()["categoria_id"] is None
-
-    assert client.delete(f"/transacoes/{tid}", headers=h).status_code == 204
-    assert client.get(f"/transacoes/{tid}", headers=h).status_code == 404
-    assert float(client.get("/transacoes/resumo", headers=h).json()["total_receitas"]) == 0
+AGORA = "2026-12-01T10:00:00Z"
 
 
 def test_validacoes(client):
     h = registrar(client)
-    assert client.post("/transacoes", json=TRANS | {"valor": "-5"}, headers=h).status_code == 422
-    assert client.post("/transacoes", json=TRANS | {"tipo": "outro"}, headers=h).status_code == 422
-    assert client.post("/transacoes", json=TRANS | {"categoria_id": str(uuid.uuid4())}, headers=h).status_code == 400
+
+    def enviar(**extra):
+        return client.post("/sync", headers=h, json={"desde": 0, "transacoes": [
+            TRANS | {"id": str(uuid.uuid4()), "modificado_em": AGORA} | extra]})
+
+    assert enviar(valor="-5").status_code == 422
+    assert enviar(tipo="outro").status_code == 422
+    # categoria inexistente: a transação é salva sem categoria
+    r = enviar(categoria_id=str(uuid.uuid4()))
+    assert r.status_code == 200 and r.json()["transacoes"][0]["categoria_id"] is None
 
 
 def test_isolamento_entre_usuarios(client):
     eu = registrar(client)
     ela = registrar(client, email="ela@teste.com", nome="Ela")
-    cid = client.post("/categorias", json={"nome": "Casa"}, headers=eu).json()["id"]
-    tid = client.post("/transacoes", json=TRANS, headers=eu).json()["id"]
+    cid, tid = str(uuid.uuid4()), str(uuid.uuid4())
+    client.post("/sync", headers=eu, json={
+        "desde": 0,
+        "categorias": [{"id": cid, "nome": "Casa", "modificado_em": AGORA}],
+        "transacoes": [TRANS | {"id": tid, "categoria_id": cid, "modificado_em": AGORA}],
+    })
 
-    assert client.get("/categorias", headers=ela).json() == []
-    assert client.get("/transacoes", headers=ela).json() == []
-    assert client.get(f"/transacoes/{tid}", headers=ela).status_code == 404
-    assert client.put(f"/transacoes/{tid}", json={"valor": "1"}, headers=ela).status_code == 404
-    assert client.delete(f"/transacoes/{tid}", headers=ela).status_code == 404
-    assert client.delete(f"/categorias/{cid}", headers=ela).status_code == 404
-    assert client.post("/transacoes", json=TRANS | {"categoria_id": cid}, headers=ela).status_code == 400
-    assert float(client.get("/transacoes/resumo", headers=ela).json()["total_despesas"]) == 0
-    # ela pode ter categoria com o mesmo nome
-    assert client.post("/categorias", json={"nome": "Casa"}, headers=ela).status_code == 201
-
-    # sync dela não vê meus dados e não consegue sobrescrevê-los
-    r = client.post("/sync", json={"desde": 0, "transacoes": [TRANS | {"id": tid, "valor": "1", "modificado_em": "2099-01-01T00:00:00Z"}]}, headers=ela).json()
+    # sync dela não vê meus dados, não consegue sobrescrevê-los nem usar minha categoria
+    r = client.post("/sync", headers=ela, json={"desde": 0, "transacoes": [
+        TRANS | {"id": tid, "valor": "1", "modificado_em": "2099-01-01T00:00:00Z"},
+        TRANS | {"id": str(uuid.uuid4()), "categoria_id": cid, "modificado_em": AGORA},
+    ]}).json()
     assert r["ignorados"] == [tid]
+    assert r["categorias"] == []
     assert all(t["id"] != tid for t in r["transacoes"])
-    assert float(client.get(f"/transacoes/{tid}", headers=eu).json()["valor"]) == 100
+    assert all(t["categoria_id"] is None for t in r["transacoes"])
+    meus = client.post("/sync", json={"desde": 0}, headers=eu).json()
+    assert [float(t["valor"]) for t in meus["transacoes"]] == [100]
 
 
 def test_sincronizacao_offline(client):
@@ -135,14 +104,14 @@ def test_sincronizacao_offline(client):
     }).json()
     v1 = r["versao"]
     assert v1 >= 1 and len(r["categorias"]) == 1 and r["transacoes"][0]["categoria_id"] == cid
-    assert client.get(f"/transacoes/{tid}", headers=h).status_code == 200
 
     # nada novo
     r = client.post("/sync", json={"desde": v1}, headers=h).json()
     assert r["versao"] == v1 and r["categorias"] == [] and r["transacoes"] == []
 
-    # alteração feita online aparece no próximo sync
-    client.put(f"/transacoes/{tid}", json={"valor": "250"}, headers=h)
+    # alteração feita em outro aparelho aparece no próximo sync
+    client.post("/sync", headers=h, json={"desde": v1, "transacoes": [
+        TRANS | {"id": tid, "categoria_id": cid, "valor": "250", "modificado_em": "2026-12-02T10:00:00Z"}]})
     r = client.post("/sync", json={"desde": v1}, headers=h).json()
     assert [float(t["valor"]) for t in r["transacoes"]] == [250]
     v2 = r["versao"]
@@ -159,7 +128,6 @@ def test_sincronizacao_offline(client):
     # exclusão offline da transação
     r = client.post("/sync", headers=h, json={"desde": r["versao"], "transacoes": [TRANS | {"id": tid, "excluido": True, "modificado_em": "2099-01-01T00:00:00Z"}]}).json()
     assert r["transacoes"][0]["excluido"] is True
-    assert client.get("/transacoes", headers=h).json() == []
 
     # app com versão maior que a do servidor (ex.: banco restaurado) recebe reset com tudo
     r = client.post("/sync", json={"desde": 10_000}, headers=h).json()
