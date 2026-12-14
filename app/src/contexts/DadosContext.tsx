@@ -119,15 +119,24 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const estadoRef = useRef(estado);
   const emAndamento = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Sempre apontam para a versão mais recente de sincronizar/lancarFixos (atualizadas no efeito abaixo delas).
+  const syncRef = useRef<() => Promise<void>>(async () => {});
+  const lancarFixosRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     estadoRef.current = estado;
   }, [estado]);
 
-  // Carrega os dados locais do usuário logado.
-  useEffect(() => {
+  // Trocou de usuário: limpa o estado na hora (durante a renderização), sem mostrar dados do anterior.
+  const [usuarioAnterior, setUsuarioAnterior] = useState(usuarioId);
+  if (usuarioAnterior !== usuarioId) {
+    setUsuarioAnterior(usuarioId);
     setEstado(null);
     setStatus('ok');
+  }
+
+  // Carrega os dados locais do usuário logado.
+  useEffect(() => {
     if (!usuarioId) return;
     let ativo = true;
     lerDados<Estado>(usuarioId).then((d) => {
@@ -187,8 +196,6 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     if (lancar) setTimeout(() => lancarFixosRef.current(), 0);
   }, [sessao, sair]);
 
-  const syncRef = useRef(sincronizar);
-  const lancarFixosRef = useRef(lancarFixos);
   useEffect(() => {
     syncRef.current = sincronizar;
     lancarFixosRef.current = lancarFixos;

@@ -129,3 +129,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - Rosca dos fixos: uma fatia por conta, sempre com o nome (sem "Outras contas"), ordem por valor; cores = paleta base + 6 extras (`PALETA_FIXOS`), cinza só a partir da 14ª conta. Legenda mostra "<1%" em vez de "0%".
 - Motivo do bug: as 7 cores iam para as 7 primeiras contas pelo id, não pelo valor — as maiores caíam em "Outras".
 - versionCode 8.
+- ESLint (`eslint-config-expo`, `npm run lint`) adicionado e no CI (job App: tsc + lint). Avisos antigos corrigidos: `DadosContext` (refs de sync declaradas no topo; troca de usuário limpa o estado na renderização, sem efeito), `extrato` (filtro vindo do link ajustado na renderização), `_layout` (imports no topo). Testado no navegador (sync inicial, extrato filtrado, sair).
