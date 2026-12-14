@@ -130,3 +130,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - Motivo do bug: as 7 cores iam para as 7 primeiras contas pelo id, não pelo valor — as maiores caíam em "Outras".
 - versionCode 8.
 - ESLint (`eslint-config-expo`, `npm run lint`) adicionado e no CI (job App: tsc + lint). Avisos antigos corrigidos: `DadosContext` (refs de sync declaradas no topo; troca de usuário limpa o estado na renderização, sem efeito), `extrato` (filtro vindo do link ajustado na renderização), `_layout` (imports no topo). Testado no navegador (sync inicial, extrato filtrado, sair).
+- **APK v8 pronto** (versionCode 8, commit 8941dd0 — sem o ESLint/correções de hooks, que entram no próximo): https://expo.dev/artifacts/eas/kf_weWo89epqHJwPY6PpaNe8Wi3hPfOGScXkXbBe-w0.apk
