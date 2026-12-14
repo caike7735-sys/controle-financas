@@ -19,6 +19,13 @@ function arco(a0: number, a1: number): string {
   return `M ${x0} ${y0} A ${RAIO} ${RAIO} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;
 }
 
+/** % arredondado; valores pequenos (mas não zero) aparecem como "<1%" em vez de "0%". */
+function porcentagem(parte: number, total: number): string {
+  if (!total || parte <= 0) return '0%';
+  const p = (parte / total) * 100;
+  return p < 1 ? '<1%' : `${Math.round(p)}%`;
+}
+
 /** Rosca de despesas por categoria + legenda com % e valor (toque para destacar). */
 export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
   const [selecionada, setSelecionada] = useState<string | null>(null);
@@ -80,7 +87,7 @@ export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
         >
           <View style={[s.ponto, { backgroundColor: f.cor }]} />
           <Text style={s.nome} numberOfLines={1}>{f.nome}</Text>
-          <Text style={s.pct}>{Math.round((f.centavos / total) * 100)}%</Text>
+          <Text style={s.pct}>{porcentagem(f.centavos, total)}</Text>
           <Text style={s.valor}>{formatarMoeda(f.centavos)}</Text>
         </Pressable>
       ))}

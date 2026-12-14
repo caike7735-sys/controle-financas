@@ -123,3 +123,9 @@ App pessoal em **React Native (Expo)**, um único código:
 - Lógica em `lib/resumos.ts` (`resumoFixos`, `fixoValendo`), respeita o mês escolhido no cabeçalho (parcelado encerrado não conta).
 - Testado local (API + Expo web, banco temporário). Ainda não publicado.
 - **APK v7 pronto** (versionCode 7, com o cartão Gastos fixos no Início): https://expo.dev/artifacts/eas/C8vpEDPCmeowp8m66MOdVkQ-Xo-OQQAdDCcrsnuat8c.apk
+
+## 2026-12-14 — Início mais limpo + gráfico dos fixos sem "Outras"
+- Removidos do Início os cartões "Despesas por categoria" e "Receitas x Despesas" (o cartão Gastos fixos é o principal). `GraficoBarras` e `despesasPorCategoria`/`serieMensal` ficaram no código, sem uso na tela.
+- Rosca dos fixos: uma fatia por conta, sempre com o nome (sem "Outras contas"), ordem por valor; cores = paleta base + 6 extras (`PALETA_FIXOS`), cinza só a partir da 14ª conta. Legenda mostra "<1%" em vez de "0%".
+- Motivo do bug: as 7 cores iam para as 7 primeiras contas pelo id, não pelo valor — as maiores caíam em "Outras".
+- versionCode 8.

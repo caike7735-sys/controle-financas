@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
 import { Cabecalho } from '@/components/Cabecalho';
-import { GraficoBarras } from '@/components/GraficoBarras';
 import { GraficoRosca } from '@/components/GraficoRosca';
 import { ItemTransacao } from '@/components/ItemTransacao';
 import { Cartao, CartaoDestaque, Carregando, cores } from '@/components/ui';
@@ -13,7 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { dataIso, formatarMoeda } from '@/lib/formato';
-import { despesasPorCategoria, resumoFixos, mapaCoresCategorias, prefixoMes, serieMensal, totaisDoMes } from '@/lib/resumos';
+import { resumoFixos, mapaCoresCategorias, prefixoMes, totaisDoMes } from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
@@ -24,13 +23,8 @@ export default function Inicio() {
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
   const totais = useMemo(() => totaisDoMes(transacoes, prefixo), [transacoes, prefixo]);
-  const fatias = useMemo(
-    () => despesasPorCategoria(transacoes, prefixo, categorias, coresCat),
-    [transacoes, prefixo, categorias, coresCat],
-  );
   const fixos = useMemo(() => resumoFixos(assinaturas, prefixo), [assinaturas, prefixo]);
   const mesAtual = prefixo === dataIso().slice(0, 7);
-  const serie = useMemo(() => serieMensal(transacoes, ano, mes), [transacoes, ano, mes]);
   const ultimas = useMemo(
     () =>
       transacoes
@@ -95,22 +89,6 @@ export default function Inicio() {
             ) : (
               <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Cadastre em Mais → Gastos fixos.</Text>
             )}
-          </Cartao>
-
-          <Cartao>
-            <Text style={s.tituloCartao}>Despesas por categoria</Text>
-            <Text style={s.subtitulo}>Gastos do mês, por categoria</Text>
-            {fatias.length ? (
-              <GraficoRosca key={prefixo} fatias={fatias} />
-            ) : (
-              <Text style={s.vazio}>Nenhuma despesa neste mês.</Text>
-            )}
-          </Cartao>
-
-          <Cartao>
-            <Text style={s.tituloCartao}>Receitas x Despesas</Text>
-            <Text style={s.subtitulo}>Últimos 6 meses · toque num mês</Text>
-            <GraficoBarras key={prefixo} dados={serie} />
           </Cartao>
 
           <Cartao>

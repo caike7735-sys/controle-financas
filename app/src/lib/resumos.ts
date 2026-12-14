@@ -9,6 +9,9 @@ import type { Assinatura, Categoria, Transacao } from './types';
  */
 export const PALETA_CATEGORIAS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
 
+/** Cores do gráfico de gastos fixos: a paleta base + extras distinguíveis no fundo escuro. */
+const PALETA_FIXOS = [...PALETA_CATEGORIAS, '#4dd0e1', '#c0ca33', '#bc8a5f', '#e5484d', '#b39ddb', '#80cbc4'];
+
 /** Cor estável por categoria (segue a entidade, não a posição no ranking). */
 export function mapaCoresCategorias(categorias: Categoria[]): Record<string, string> {
   const ordenadas = [...categorias].sort((a, b) => a.id.localeCompare(b.id));
@@ -69,17 +72,11 @@ export function resumoFixos(assinaturas: Assinatura[], mes: string) {
   const valendo = assinaturas.filter((a) => fixoValendo(a, mes));
   const contas = valendo.filter((a) => a.tipo === 'despesa');
   const soma = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
-  // Cor estável por conta (ordem do id); além do 7º slot entram em "Outras".
-  const ordem = [...contas].sort((a, b) => a.id.localeCompare(b.id));
-  const fatias: FatiaCategoria[] = [];
-  let outras = 0;
-  ordem.forEach((a, i) => {
-    const centavos = paraCentavos(a.valor);
-    if (i < PALETA_CATEGORIAS.length) fatias.push({ id: a.id, nome: a.descricao, cor: PALETA_CATEGORIAS[i], centavos });
-    else outras += centavos;
-  });
-  fatias.sort((a, b) => b.centavos - a.centavos);
-  if (outras > 0) fatias.push({ id: 'outras', nome: 'Outras contas', cor: cores.neutroGrafico, centavos: outras });
+  // Uma fatia por conta, sempre com o próprio nome (sem agrupar em "Outras"), maiores primeiro.
+  const fatias: FatiaCategoria[] = contas
+    .map((a) => ({ id: a.id, nome: a.descricao, centavos: paraCentavos(a.valor) }))
+    .sort((a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome))
+    .map((f, i) => ({ ...f, cor: PALETA_FIXOS[i] ?? cores.neutroGrafico }));
   return {
     despesas: soma(contas),
     receitas: soma(valendo.filter((a) => a.tipo === 'receita')),
