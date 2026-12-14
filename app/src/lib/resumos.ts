@@ -1,6 +1,7 @@
 import { cores } from '@/components/ui';
+import { encerrada } from './assinaturas';
 import { MESES, paraCentavos } from './formato';
-import type { Categoria, Transacao } from './types';
+import type { Assinatura, Categoria, Transacao } from './types';
 
 /**
  * Paleta categórica validada (daltonismo/contraste) — ordem fixa, nunca reciclada.
@@ -58,6 +59,34 @@ export function despesasPorCategoria(
     .sort((a, b) => b.centavos - a.centavos);
   if (outras > 0) fatias.push({ id: 'outras', nome: 'Outras / sem categoria', cor: cores.neutroGrafico, centavos: outras });
   return fatias;
+}
+
+/** Fixo valendo no mês "AAAA-MM": ativo e (se parcelado) ainda não encerrado. */
+export const fixoValendo = (a: Assinatura, mes: string) => a.ativa && !a.excluido && !encerrada(a, mes);
+
+/** Resumo dos gastos fixos do mês: totais, pagas e uma fatia por conta (maiores primeiro). */
+export function resumoFixos(assinaturas: Assinatura[], mes: string) {
+  const valendo = assinaturas.filter((a) => fixoValendo(a, mes));
+  const contas = valendo.filter((a) => a.tipo === 'despesa');
+  const soma = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
+  // Cor estável por conta (ordem do id); além do 7º slot entram em "Outras".
+  const ordem = [...contas].sort((a, b) => a.id.localeCompare(b.id));
+  const fatias: FatiaCategoria[] = [];
+  let outras = 0;
+  ordem.forEach((a, i) => {
+    const centavos = paraCentavos(a.valor);
+    if (i < PALETA_CATEGORIAS.length) fatias.push({ id: a.id, nome: a.descricao, cor: PALETA_CATEGORIAS[i], centavos });
+    else outras += centavos;
+  });
+  fatias.sort((a, b) => b.centavos - a.centavos);
+  if (outras > 0) fatias.push({ id: 'outras', nome: 'Outras contas', cor: cores.neutroGrafico, centavos: outras });
+  return {
+    despesas: soma(contas),
+    receitas: soma(valendo.filter((a) => a.tipo === 'receita')),
+    pagas: contas.filter((a) => a.pago_mes === mes).length,
+    contas: contas.length,
+    fatias: fatias.filter((f) => f.centavos > 0),
+  };
 }
 
 export interface PontoMes {

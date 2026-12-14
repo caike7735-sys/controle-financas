@@ -117,3 +117,8 @@ App pessoal em **React Native (Expo)**, um único código:
   - `public/index.html`: fundo da página = cor da barra (`#0E1230` escuro / `#FFFFFF` claro) → a faixa de baixo parece parte da barra.
   - Android: barra idêntica ao APK v6 (ícones 26, altura 74 + área segura) — `Platform.OS === 'android'` em `(tabs)/_layout.tsx`. versionCode continua 6 (subir para 7 no próximo APK).
   - Limpeza: `MAX_DIGITOS` exportado só de `components/ui.tsx`; caches locais removidos; histórico do GitHub organizado (ajustes da barra num único commit).
+
+## 2026-12-13 — Início: cartão "Gastos fixos" com gráfico
+- Novo cartão logo após o saldo: despesas fixas/mês, receitas fixas/mês, "Sobra após os fixos", "Pagas este mês: X de Y" (só no mês atual) e rosca com uma fatia por conta fixa (maiores primeiro; cor estável por conta; além de 7 → "Outras contas"). Link "Ver fixos".
+- Lógica em `lib/resumos.ts` (`resumoFixos`, `fixoValendo`), respeita o mês escolhido no cabeçalho (parcelado encerrado não conta).
+- Testado local (API + Expo web, banco temporário). Ainda não publicado.

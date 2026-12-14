@@ -12,12 +12,12 @@ import { Cartao, CartaoDestaque, Carregando, cores } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
-import { formatarMoeda } from '@/lib/formato';
-import { despesasPorCategoria, mapaCoresCategorias, prefixoMes, serieMensal, totaisDoMes } from '@/lib/resumos';
+import { dataIso, formatarMoeda } from '@/lib/formato';
+import { despesasPorCategoria, resumoFixos, mapaCoresCategorias, prefixoMes, serieMensal, totaisDoMes } from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
-  const { pronto, transacoes, categorias } = useDados();
+  const { pronto, transacoes, categorias, assinaturas } = useDados();
   const { ano, mes } = useMes();
   const prefixo = prefixoMes(ano, mes);
 
@@ -28,6 +28,8 @@ export default function Inicio() {
     () => despesasPorCategoria(transacoes, prefixo, categorias, coresCat),
     [transacoes, prefixo, categorias, coresCat],
   );
+  const fixos = useMemo(() => resumoFixos(assinaturas, prefixo), [assinaturas, prefixo]);
+  const mesAtual = prefixo === dataIso().slice(0, 7);
   const serie = useMemo(() => serieMensal(transacoes, ano, mes), [transacoes, ano, mes]);
   const ultimas = useMemo(
     () =>
@@ -54,6 +56,46 @@ export default function Inicio() {
               <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} filtro="despesa" />
             </View>
           </CartaoDestaque>
+
+          <Cartao>
+            <View style={s.linhaTitulo}>
+              <Text style={s.tituloCartao}>Gastos fixos</Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/fixos')} hitSlop={8}>
+                <Text style={s.link}>Ver fixos</Text>
+              </Pressable>
+            </View>
+            <View style={s.fixosTotais}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.fixosRotulo}>Despesas fixas/mês</Text>
+                <Text style={[s.fixosValor, { color: cores.despesa }]}>{formatarMoeda(fixos.despesas)}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.fixosRotulo}>Receitas fixas/mês</Text>
+                <Text style={[s.fixosValor, { color: cores.receita }]}>{formatarMoeda(fixos.receitas)}</Text>
+              </View>
+            </View>
+            {(fixos.receitas > 0 || fixos.despesas > 0) && (
+              <Text style={s.fixosInfo}>
+                Sobra após os fixos:{' '}
+                <Text style={{ color: fixos.receitas - fixos.despesas >= 0 ? cores.receita : cores.despesa }}>
+                  {formatarMoeda(fixos.receitas - fixos.despesas)}
+                </Text>
+              </Text>
+            )}
+            {mesAtual && fixos.contas > 0 && (
+              <Text style={s.fixosInfo}>
+                Pagas este mês: <Text style={{ color: cores.receita }}>{fixos.pagas} de {fixos.contas}</Text>
+              </Text>
+            )}
+            {fixos.fatias.length ? (
+              <>
+                <Text style={[s.subtitulo, { marginTop: 10 }]}>Onde vai o dinheiro das contas fixas</Text>
+                <GraficoRosca key={`fixos-${prefixo}`} fatias={fixos.fatias} />
+              </>
+            ) : (
+              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Cadastre em Mais → Gastos fixos.</Text>
+            )}
+          </Cartao>
 
           <Cartao>
             <Text style={s.tituloCartao}>Despesas por categoria</Text>
@@ -139,5 +181,9 @@ const s = StyleSheet.create({
   subtitulo: { fontSize: 12, color: cores.textoSuave, marginTop: 2, marginBottom: 8 },
   linhaTitulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   link: { color: cores.primaria, fontSize: 14, fontWeight: '600' },
+  fixosTotais: { flexDirection: 'row', marginTop: 4 },
+  fixosRotulo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600' },
+  fixosValor: { fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  fixosInfo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600', marginTop: 10 },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginVertical: 20, lineHeight: 20 },
 });
