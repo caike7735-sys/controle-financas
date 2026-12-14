@@ -9,7 +9,7 @@ App pessoal em **React Native (Expo)**, um único código:
 
 ## Status atual (2026-12-10)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app (Vercel, deploy automático a cada push no `main`). Banco: Turso.
-- **APK v6** (versionCode 6) instalado no Android. PWA atualizado no iPhone.
+- **APK v9** (versionCode 9) na Release `v1.0.9`. PWA atualizado automaticamente (Vercel).
 - **Repositório público** (licença MIT), CI no GitHub Actions (pytest + tsc a cada push), APK v6 na Release `v1.0.6`. Novos APKs: publicar também como Release.
 - Render e UptimeRobot não são mais usados (histórico abaixo).
 - Nada pendente. Token do Turso mantido (decisão do usuário: o print só foi enviado ao assistente).
@@ -132,3 +132,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - ESLint (`eslint-config-expo`, `npm run lint`) adicionado e no CI (job App: tsc + lint). Avisos antigos corrigidos: `DadosContext` (refs de sync declaradas no topo; troca de usuário limpa o estado na renderização, sem efeito), `extrato` (filtro vindo do link ajustado na renderização), `_layout` (imports no topo). Testado no navegador (sync inicial, extrato filtrado, sair).
 - **APK v8 pronto** (versionCode 8, commit 8941dd0 — sem o ESLint/correções de hooks, que entram no próximo): https://expo.dev/artifacts/eas/kf_weWo89epqHJwPY6PpaNe8Wi3hPfOGScXkXbBe-w0.apk
 - API: removidas as rotas REST `/categorias` e `/transacoes` (e seus schemas), sem uso pelo app. Ficam `/auth/*`, `/sync` e `/health`. Testes reescritos para usar o `/sync` (10 testes).
+- **APK v9 pronto** (versionCode 9, commit d9fe091, com ESLint/correções de hooks): https://expo.dev/artifacts/eas/jC61hmPPSNPyoC1Lb5uqb6pgg7CbGG69W29sZIxb9GM.apk — publicado na Release `v1.0.9`.
