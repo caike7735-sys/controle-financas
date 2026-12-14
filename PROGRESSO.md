@@ -122,3 +122,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - Novo cartão logo após o saldo: despesas fixas/mês, receitas fixas/mês, "Sobra após os fixos", "Pagas este mês: X de Y" (só no mês atual) e rosca com uma fatia por conta fixa (maiores primeiro; cor estável por conta; além de 7 → "Outras contas"). Link "Ver fixos".
 - Lógica em `lib/resumos.ts` (`resumoFixos`, `fixoValendo`), respeita o mês escolhido no cabeçalho (parcelado encerrado não conta).
 - Testado local (API + Expo web, banco temporário). Ainda não publicado.
+- **APK v7 pronto** (versionCode 7, com o cartão Gastos fixos no Início): https://expo.dev/artifacts/eas/C8vpEDPCmeowp8m66MOdVkQ-Xo-OQQAdDCcrsnuat8c.apk
