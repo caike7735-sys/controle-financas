@@ -24,7 +24,7 @@ type Estado = Mapas & { usuarioId: string; versao: number; pendentes: Pendentes 
 
 /** Campos que a tela informa (o resto é preenchido aqui). */
 export type Dados<K extends NomeColecao> = Omit<Colecoes[K], 'id' | 'excluido' | 'modificado_em'>;
-export type DadosTransacao = Dados<'transacoes'>;
+type DadosTransacao = Dados<'transacoes'>;
 export type StatusSync = 'ok' | 'sincronizando' | 'offline' | 'erro';
 
 interface DadosValor extends Listas {

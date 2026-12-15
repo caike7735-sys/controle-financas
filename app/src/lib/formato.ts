@@ -45,10 +45,3 @@ export function agoraIso(): string {
   return new Date().toISOString();
 }
 
-/** Rótulo curto para eixos: 1500000 -> "15 mil" */
-export function formatarCompacto(centavos: number): string {
-  const reais = centavos / 100;
-  if (reais >= 1_000_000) return `${(reais / 1_000_000).toFixed(1).replace('.', ',').replace(',0', '')} mi`;
-  if (reais >= 1000) return `${(reais / 1000).toFixed(1).replace('.', ',').replace(',0', '')} mil`;
-  return `${Math.round(reais)}`;
-}

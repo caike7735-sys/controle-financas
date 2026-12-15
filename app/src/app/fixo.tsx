@@ -12,16 +12,16 @@ import { voltar } from '@/lib/navegacao';
 import type { Assinatura, Tipo } from '@/lib/types';
 
 export default function TelaFixo() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, tipo } = useLocalSearchParams<{ id?: string; tipo?: string }>();
   const { pronto, assinaturas } = useDados();
   if (!pronto) return <Carregando />;
   const existente = id ? assinaturas.find((a) => a.id === id) : undefined;
-  return <Formulario key={id ?? 'novo'} existente={existente} />;
+  return <Formulario key={id ?? 'novo'} existente={existente} tipoInicial={tipo === 'receita' ? 'receita' : 'despesa'} />;
 }
 
-function Formulario({ existente }: { existente?: Assinatura }) {
+function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoInicial: Tipo }) {
   const { categorias, salvar, excluir } = useDados();
-  const [tipo, setTipo] = useState<Tipo>(existente?.tipo ?? 'despesa');
+  const [tipo, setTipo] = useState<Tipo>(existente?.tipo ?? tipoInicial);
   const [centavos, setCentavos] = useState(existente ? paraCentavos(existente.valor) : 0);
   const [descricao, setDescricao] = useState(existente?.descricao ?? '');
   const hoje = dataIso();

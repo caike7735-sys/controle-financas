@@ -12,7 +12,7 @@ const dd = (n: number) => String(n).padStart(2, '0');
 const iso = (a: number, m: number, d: number) => `${a}-${dd(m + 1)}-${dd(d)}`;
 
 /** "2026-12-15" → "terça, 15 de dezembro de 2026" */
-export function dataPorExtenso(valor: string): string {
+function dataPorExtenso(valor: string): string {
   const [a, m, d] = valor.split('-').map(Number);
   const dia = new Date(a, m - 1, d).getDay();
   return `${DIAS_SEMANA[dia]}, ${d} de ${MESES[m - 1].toLowerCase()} de ${a}`;

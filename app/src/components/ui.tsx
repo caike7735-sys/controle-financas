@@ -23,7 +23,6 @@ const claro = {
   perigo: '#C62828', // fundo do botão de excluir (texto branco)
   // marcas de gráfico (paleta validada p/ daltonismo)
   receitaGrafico: '#008a17',
-  despesaGrafico: '#ec4647',
   neutroGrafico: '#9CA3AF',
   degradeInicio: '#1766E0',
   degradeFim: '#0F4FB8',
@@ -43,7 +42,6 @@ const escuro: typeof claro = {
   erro: '#FB7185',
   perigo: '#E11D48',
   receitaGrafico: '#34D399',
-  despesaGrafico: '#FB7185',
   neutroGrafico: '#5B6390',
   degradeInicio: '#6D28D9', // roxo → azul (cabeçalho, cartão de saldo, botão +)
   degradeFim: '#2563EB',

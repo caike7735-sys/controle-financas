@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
@@ -11,14 +11,17 @@ import { dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
 import { encerrada, numeroParcela, quitada } from '@/lib/assinaturas';
 import type { Assinatura } from '@/lib/types';
 
+type Aba = 'despesa' | 'receita';
+
 export default function Fixos() {
   const { pronto, assinaturas } = useDados();
+  const [aba, setAba] = useState<Aba>('despesa');
   const mesAtual = dataIso().slice(0, 7);
   const vale = (a: Assinatura) => a.ativa && !encerrada(a, mesAtual);
   const ordenadas = useMemo(
-    () => [...assinaturas].sort((a, b) => Number(vale(b)) - Number(vale(a)) || a.dia - b.dia),
+    () => assinaturas.filter((a) => a.tipo === aba).sort((a, b) => Number(vale(b)) - Number(vale(a)) || a.dia - b.dia),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [assinaturas, mesAtual],
+    [assinaturas, mesAtual, aba],
   );
   const contas = assinaturas.filter((a) => vale(a) && a.tipo === 'despesa');
   const pagas = contas.filter((a) => a.pago_mes === mesAtual).length;
@@ -28,8 +31,9 @@ export default function Fixos() {
   const somaCent = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
   const totalReceber = somaCent(entradas);
   const faltaReceber = somaCent(entradas.filter((a) => a.pago_mes !== mesAtual));
-  const total = (tipo: 'receita' | 'despesa') =>
-    assinaturas.filter((a) => vale(a) && a.tipo === tipo).reduce((n, a) => n + paraCentavos(a.valor), 0);
+  const totalPagar = somaCent(contas);
+  const faltaPagar = somaCent(contas.filter((a) => a.pago_mes !== mesAtual));
+  const ehDespesa = aba === 'despesa';
 
   return (
     <View style={s.tela}>
@@ -43,57 +47,112 @@ export default function Fixos() {
           style={s.lista}
           contentContainerStyle={s.conteudo}
           ListHeaderComponent={
-            <Cartao>
-              <View style={{ flexDirection: 'row' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.rotulo}>Despesas fixas/mês</Text>
-                  <Text style={[s.total, { color: cores.despesa }]}>{formatarMoeda(total('despesa'))}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.rotulo}>Receitas fixas/mês</Text>
-                  <Text style={[s.total, { color: cores.receita }]}>{formatarMoeda(total('receita'))}</Text>
-                </View>
+            <View>
+              <View style={s.abas} accessibilityRole="tablist">
+                <BotaoAba texto={`Despesas (${contas.length})`} ativo={ehDespesa} cor={cores.despesa} onPress={() => setAba('despesa')} />
+                <BotaoAba texto={`Receitas (${entradas.length})`} ativo={!ehDespesa} cor={cores.receita} onPress={() => setAba('receita')} />
               </View>
-              {contas.length > 0 && (
-                <Text style={s.pagas}>
-                  Pagas este mês: <Text style={{ color: cores.receita }}>{pagas} de {contas.length}</Text>
+              <Cartao>
+                {ehDespesa ? (
+                  <Resumo
+                    rotulo="Despesas fixas/mês"
+                    total={totalPagar}
+                    falta={faltaPagar}
+                    feitas={pagas}
+                    quantas={contas.length}
+                    cor={cores.despesa}
+                    textoFalta="Falta pagar este mês"
+                    textoFeitas="pagas"
+                    textoTudo="Tudo pago este mês"
+                    textoJa="Já pago"
+                    dica="marque a caixinha de cada conta quando pagar"
+                  />
+                ) : (
+                  <Resumo
+                    rotulo="Receitas fixas/mês"
+                    total={totalReceber}
+                    falta={faltaReceber}
+                    feitas={recebidas}
+                    quantas={entradas.length}
+                    cor={cores.receita}
+                    textoFalta="Falta receber este mês"
+                    textoFeitas="recebidas"
+                    textoTudo="Tudo recebido este mês"
+                    textoJa="Já recebido"
+                    dica="marque a caixinha de cada receita quando o dinheiro cair"
+                  />
+                )}
+                <Text style={s.explicacao}>
+                  {ehDespesa
+                    ? 'Assinaturas e contas: o app lança no extrato automaticamente todo mês, no dia escolhido.'
+                    : 'Salário e outras entradas: o app lança no extrato automaticamente todo mês, no dia escolhido.'}
                 </Text>
-              )}
-              {entradas.length > 0 && (
-                <View
-                  style={s.falta}
-                  accessibilityLabel={faltaReceber > 0
-                    ? `Falta receber ${formatarMoeda(faltaReceber)}. Recebidas ${recebidas} de ${entradas.length}`
-                    : 'Tudo recebido este mês'}
-                >
-                  <View style={s.faltaTopo}>
-                    <Text style={s.rotulo}>Falta receber este mês</Text>
-                    <Text style={s.faltaContagem}>{recebidas} de {entradas.length} recebidas</Text>
-                  </View>
-                  {faltaReceber > 0 ? (
-                    <Text style={[s.total, { color: cores.texto }]}>{formatarMoeda(faltaReceber)}</Text>
-                  ) : (
-                    <Text style={[s.total, { color: cores.receita, fontSize: 17 }]}>✓ Tudo recebido este mês</Text>
-                  )}
-                  <View style={{ marginTop: 8 }}>
-                    <BarraProgresso fracao={totalReceber ? (totalReceber - faltaReceber) / totalReceber : 0} />
-                  </View>
-                  <Text style={s.faltaSub}>
-                    Já recebido: {formatarMoeda(totalReceber - faltaReceber)} de {formatarMoeda(totalReceber)} · marque a
-                    caixinha de cada receita quando o dinheiro cair
-                  </Text>
-                </View>
-              )}
-              <Text style={s.explicacao}>
-                Assinaturas, contas e salário: o app lança no extrato automaticamente todo mês, no dia escolhido.
-              </Text>
-            </Cartao>
+              </Cartao>
+            </View>
           }
           renderItem={({ item }) => <ItemFixo a={item} mesAtual={mesAtual} />}
-          ListEmptyComponent={<Text style={s.vazio}>Nenhum gasto fixo ainda.{'\n'}Toque em + para cadastrar (ex.: Netflix, aluguel).</Text>}
+          ListEmptyComponent={
+            <Text style={s.vazio}>
+              {ehDespesa
+                ? 'Nenhuma despesa fixa ainda.\nToque em + para cadastrar (ex.: Netflix, aluguel).'
+                : 'Nenhuma receita fixa ainda.\nToque em + para cadastrar (ex.: salário).'}
+            </Text>
+          }
         />
       )}
-      <BotaoAdicionar rota="/fixo" rotulo="Novo gasto fixo" />
+      <BotaoAdicionar
+        rota={{ pathname: '/fixo', params: { tipo: aba } }}
+        rotulo={ehDespesa ? 'Nova despesa fixa' : 'Nova receita fixa'}
+      />
+    </View>
+  );
+}
+
+function BotaoAba({ texto, ativo, cor, onPress }: { texto: string; ativo: boolean; cor: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      style={[s.aba, ativo && { backgroundColor: cores.cartao }]}
+    >
+      <Text style={[s.abaTexto, ativo && { color: cor }]}>{texto}</Text>
+    </Pressable>
+  );
+}
+
+function Resumo(p: {
+  rotulo: string; total: number; falta: number; feitas: number; quantas: number; cor: string;
+  textoFalta: string; textoFeitas: string; textoTudo: string; textoJa: string; dica: string;
+}) {
+  return (
+    <View>
+      <Text style={s.rotulo}>{p.rotulo}</Text>
+      <Text style={[s.total, { color: p.cor }]}>{formatarMoeda(p.total)}</Text>
+      {p.quantas > 0 && (
+        <View
+          style={s.falta}
+          accessibilityLabel={p.falta > 0
+            ? `${p.textoFalta}: ${formatarMoeda(p.falta)}. ${p.feitas} de ${p.quantas} ${p.textoFeitas}`
+            : p.textoTudo}
+        >
+          <View style={s.faltaTopo}>
+            <Text style={s.rotulo}>{p.textoFalta}</Text>
+            <Text style={[s.faltaContagem, { color: p.cor }]}>{p.feitas} de {p.quantas} {p.textoFeitas}</Text>
+          </View>
+          {p.falta > 0 ? (
+            <Text style={[s.total, { color: cores.texto }]}>{formatarMoeda(p.falta)}</Text>
+          ) : (
+            <Text style={[s.total, { color: cores.receita, fontSize: 17 }]}>✓ {p.textoTudo}</Text>
+          )}
+          <View style={{ marginTop: 8 }}>
+            <BarraProgresso fracao={p.total ? (p.total - p.falta) / p.total : 0} />
+          </View>
+          <Text style={s.faltaSub}>
+            {p.textoJa}: {formatarMoeda(p.total - p.falta)} de {formatarMoeda(p.total)} · {p.dica}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -183,7 +242,11 @@ const s = StyleSheet.create({
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   valor: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  pagas: { fontSize: 13, color: cores.textoSuave, fontWeight: '600', marginTop: 10 },
+  abas: {
+    flexDirection: 'row', backgroundColor: cores.borda, borderRadius: 12, padding: 3, marginBottom: 10,
+  },
+  aba: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  abaTexto: { fontSize: 14, fontWeight: '700', color: cores.textoSuave },
   paga: { fontSize: 12, color: cores.receita, fontWeight: '600', marginTop: 2 },
   check: { marginLeft: 10 },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginTop: 32, lineHeight: 22 },

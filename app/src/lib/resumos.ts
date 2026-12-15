@@ -50,7 +50,7 @@ export interface FatiaCategoria {
 }
 
 /** Fixo valendo no mês "AAAA-MM": ativo e (se parcelado) ainda não encerrado. */
-export const fixoValendo = (a: Assinatura, mes: string) => a.ativa && !a.excluido && !encerrada(a, mes);
+const fixoValendo = (a: Assinatura, mes: string) => a.ativa && !a.excluido && !encerrada(a, mes);
 
 /** Resumo dos gastos fixos do mês: totais, pagas e uma fatia por conta (maiores primeiro). */
 export function resumoFixos(assinaturas: Assinatura[], mes: string) {
