@@ -3,6 +3,7 @@
  * quando houver conexão (POST /sync).
  */
 import * as Crypto from 'expo-crypto';
+import * as Network from 'expo-network';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -210,9 +211,26 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && syncRef.current());
     const aoVoltarOnline = () => syncRef.current();
     if (Platform.OS === 'web') window.addEventListener('online', aoVoltarOnline);
+    // Celular (APK): a internet voltou (Wi-Fi ou dados) → envia na hora o que ficou só no aparelho.
+    // Pequena espera: logo ao conectar a rede às vezes ainda não responde.
+    let conectado: boolean | undefined;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const rede =
+      Platform.OS === 'web'
+        ? null
+        : Network.addNetworkStateListener(({ isConnected, isInternetReachable }) => {
+            const agora = !!isConnected && isInternetReachable !== false;
+            if (agora && conectado !== true) {
+              if (espera) clearTimeout(espera);
+              espera = setTimeout(() => syncRef.current(), 1500);
+            }
+            conectado = agora;
+          });
     return () => {
       clearInterval(intervalo);
       sub.remove();
+      rede?.remove();
+      if (espera) clearTimeout(espera);
       if (Platform.OS === 'web') window.removeEventListener('online', aoVoltarOnline);
       if (timer.current) clearTimeout(timer.current);
     };

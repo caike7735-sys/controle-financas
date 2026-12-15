@@ -10,6 +10,10 @@ interface AuthValor {
   entrar: (email: string, senha: string) => Promise<void>;
   cadastrar: (nome: string, email: string, senha: string) => Promise<void>;
   sair: () => Promise<void>;
+  /** Esqueci a senha: envia o código de 6 dígitos ao e-mail. */
+  pedirCodigo: (email: string) => Promise<void>;
+  /** Confere o código, grava a nova senha e já entra. */
+  redefinirSenha: (email: string, codigo: string, novaSenha: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValor | null>(null);
@@ -49,6 +53,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [iniciar],
   );
 
+  const pedirCodigo = useCallback(async (email: string) => {
+    await api('/auth/esqueci-senha', { metodo: 'POST', corpo: { email } });
+  }, []);
+
+  const redefinirSenha = useCallback(
+    async (email: string, codigo: string, novaSenha: string) => {
+      await iniciar(
+        await api<RespostaToken>('/auth/redefinir-senha', {
+          metodo: 'POST', corpo: { email, codigo, nova_senha: novaSenha },
+        }),
+      );
+    },
+    [iniciar],
+  );
+
   const sair = useCallback(async () => {
     // Os dados locais continuam no aparelho (por usuário) e voltam a sincronizar no próximo login.
     await apagarSessao();
@@ -56,8 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo(
-    () => ({ sessao, carregando, entrar, cadastrar, sair }),
-    [sessao, carregando, entrar, cadastrar, sair],
+    () => ({ sessao, carregando, entrar, cadastrar, sair, pedirCodigo, redefinirSenha }),
+    [sessao, carregando, entrar, cadastrar, sair, pedirCodigo, redefinirSenha],
   );
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }

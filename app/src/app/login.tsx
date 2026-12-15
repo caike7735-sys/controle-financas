@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Botao, Campo, Cartao, cores, Degrade, MensagemErro } from '@/components/ui';
+import { RecuperarSenha } from '@/components/RecuperarSenha';
+import { Botao, Campo, CampoSenha, Cartao, cores, Degrade, MensagemErro } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { acordarServidor, ErroApi } from '@/lib/api';
 
@@ -12,6 +13,7 @@ const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function Login() {
   const { entrar, cadastrar } = useAuth();
   const [modoCadastro, setModoCadastro] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -59,8 +61,23 @@ export default function Login() {
             <Ionicons name="wallet" size={36} color="#FFFFFF" />
           </View>
           <Text style={s.titulo}>Controle de Finanças</Text>
-          <Text style={s.subtitulo}>{modoCadastro ? 'Crie sua conta' : 'Entre na sua conta'}</Text>
+          <Text style={s.subtitulo}>
+            {recuperando ? 'Recupere o acesso à sua conta' : modoCadastro ? 'Crie sua conta' : 'Entre na sua conta'}
+          </Text>
 
+          {recuperando ? (
+            <Cartao>
+              <RecuperarSenha
+                emailInicial={email.trim()}
+                aoVoltar={(e) => {
+                  setEmail(e);
+                  setRecuperando(false);
+                  setErro(null);
+                }}
+              />
+            </Cartao>
+          ) : (
+          <>
           <Cartao>
             {modoCadastro && (
               <Campo rotulo="Nome" value={nome} onChangeText={setNome} autoCapitalize="words" autoComplete="name" />
@@ -69,10 +86,23 @@ export default function Login() {
               rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none"
               autoComplete="email" keyboardType="email-address" inputMode="email"
             />
-            <Campo
-              rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry
+            <CampoSenha
+              rotulo="Senha" value={senha} onChangeText={setSenha}
               autoComplete={modoCadastro ? 'new-password' : 'current-password'} onSubmitEditing={enviar}
             />
+            {!modoCadastro && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setRecuperando(true);
+                  setErro(null);
+                }}
+                hitSlop={8}
+                style={s.esqueci}
+              >
+                <Text style={s.esqueciTexto}>Esqueci minha senha</Text>
+              </Pressable>
+            )}
             <MensagemErro texto={erro} />
             {demorando && (
               <Text style={s.aviso}>Conectando ao servidor… isso pode levar alguns segundos.</Text>
@@ -92,6 +122,8 @@ export default function Login() {
               {modoCadastro ? 'Já tenho conta — entrar' : 'Não tem conta? Criar conta'}
             </Text>
           </Pressable>
+          </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -108,6 +140,8 @@ const s = StyleSheet.create({
   titulo: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },
   subtitulo: { fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginTop: 6, marginBottom: 24 },
   aviso: { color: cores.textoSuave, fontSize: 13, marginBottom: 12, textAlign: 'center' },
+  esqueci: { alignSelf: 'flex-end', marginTop: -6, marginBottom: 14 },
+  esqueciTexto: { color: cores.primaria, fontSize: 14, fontWeight: '700' },
   alternar: { padding: 16, alignItems: 'center' },
   alternarTexto: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
 });

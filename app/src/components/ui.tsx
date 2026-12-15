@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useId, useState } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
@@ -88,6 +89,35 @@ export function Campo({ rotulo, ...props }: TextInputProps & { rotulo: string })
     <View style={s.campo}>
       <Text style={s.rotulo}>{rotulo}</Text>
       <TextInput placeholderTextColor={cores.textoSuave} {...props} style={[s.input, props.style]} />
+    </View>
+  );
+}
+
+/** Campo de senha com botão de olho para mostrar/ocultar o que foi digitado. */
+export function CampoSenha({ rotulo, ...props }: Omit<TextInputProps, 'secureTextEntry'> & { rotulo: string }) {
+  const [visivel, setVisivel] = useState(false);
+  return (
+    <View style={s.campo}>
+      <Text style={s.rotulo}>{rotulo}</Text>
+      <View>
+        <TextInput
+          placeholderTextColor={cores.textoSuave}
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...props}
+          secureTextEntry={!visivel}
+          style={[s.input, { paddingRight: 48 }, props.style]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+          onPress={() => setVisivel((v) => !v)}
+          hitSlop={8}
+          style={s.olho}
+        >
+          <Ionicons name={visivel ? 'eye-off-outline' : 'eye-outline'} size={22} color={cores.textoSuave} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -239,6 +269,7 @@ const s = StyleSheet.create({
     minHeight: 48, borderWidth: 1, borderColor: cores.borda, borderRadius: 12, paddingHorizontal: 14,
     fontSize: 16, color: cores.texto, backgroundColor: cores.cartao,
   },
+  olho: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: cores.borda,
     backgroundColor: cores.cartao, marginRight: 8, marginBottom: 8,

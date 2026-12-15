@@ -66,3 +66,7 @@ login_por_conta = LimiteTentativas("login_conta", 5, 15 * 60)
 login_por_ip = LimiteTentativas("login_ip", 30, 15 * 60)
 # Cadastro: 5 por IP por hora.
 cadastro_por_ip = LimiteTentativas("cadastro_ip", 5, 60 * 60)
+# Esqueci a senha: 3 códigos por e-mail por hora; 10 pedidos e 20 tentativas de código por IP por hora.
+codigo_por_email = LimiteTentativas("codigo_email", 3, 60 * 60)
+codigo_por_ip = LimiteTentativas("codigo_ip", 10, 60 * 60)
+redefinir_por_ip = LimiteTentativas("redefinir_ip", 20, 60 * 60)

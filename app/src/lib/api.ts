@@ -42,7 +42,12 @@ export async function api<T>(caminho: string, { metodo = 'GET', corpo, token }: 
     let mensagem = typeof detalhe === 'string' ? detalhe : `Erro ${resposta.status}`;
     if (resposta.status === 422 && Array.isArray(detalhe)) {
       const campo = String(detalhe[0]?.loc?.at(-1) ?? '');
-      mensagem = { email: 'E-mail inválido', senha: 'Senha inválida (mínimo 8 caracteres)' }[campo] ?? 'Dados inválidos';
+      mensagem = {
+        email: 'E-mail inválido',
+        senha: 'Senha inválida (mínimo 8 caracteres)',
+        nova_senha: 'A nova senha precisa ter pelo menos 8 caracteres',
+        codigo: 'O código tem 6 números',
+      }[campo] ?? 'Dados inválidos';
     }
     throw new ErroApi(resposta.status, mensagem);
   }

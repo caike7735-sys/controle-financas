@@ -41,26 +41,6 @@ export function isoParaBr(iso: string): string {
   return `${d}/${m}/${a}`;
 }
 
-/** "DD/MM/AAAA" -> "AAAA-MM-DD" ou null se inválida */
-export function brParaIso(br: string): string | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br);
-  if (!m) return null;
-  const [, dd, mm, aaaa] = m;
-  const d = new Date(Number(aaaa), Number(mm) - 1, Number(dd));
-  if (d.getFullYear() !== Number(aaaa) || d.getMonth() !== Number(mm) - 1 || d.getDate() !== Number(dd)) {
-    return null;
-  }
-  return `${aaaa}-${mm}-${dd}`;
-}
-
-/** Máscara enquanto digita: "09122026" -> "09/12/2026" */
-export function mascararData(texto: string): string {
-  const n = texto.replace(/\D/g, '').slice(0, 8);
-  if (n.length <= 2) return n;
-  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
-  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
-}
-
 export function agoraIso(): string {
   return new Date().toISOString();
 }

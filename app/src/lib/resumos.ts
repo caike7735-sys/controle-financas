@@ -22,15 +22,24 @@ export function mapaCoresCategorias(categorias: Categoria[]): Record<string, str
 
 export const prefixoMes = (ano: number, mes: number) => `${ano}-${String(mes + 1).padStart(2, '0')}`;
 
+/**
+ * Totais do mês + saldo que sobrou dos meses anteriores (`anterior`).
+ * Receitas e despesas são só do mês; o saldo final (`saldo`) passa para o mês seguinte.
+ */
 export function totaisDoMes(transacoes: Transacao[], prefixo: string) {
   let receitas = 0;
   let despesas = 0;
+  let anterior = 0;
   for (const t of transacoes) {
-    if (!t.data.startsWith(prefixo)) continue;
-    if (t.tipo === 'receita') receitas += paraCentavos(t.valor);
-    else despesas += paraCentavos(t.valor);
+    const sinal = t.tipo === 'receita' ? 1 : -1;
+    const mes = t.data.slice(0, 7);
+    if (mes < prefixo) anterior += sinal * paraCentavos(t.valor);
+    else if (mes === prefixo) {
+      if (sinal > 0) receitas += paraCentavos(t.valor);
+      else despesas += paraCentavos(t.valor);
+    }
   }
-  return { receitas, despesas, saldo: receitas - despesas };
+  return { receitas, despesas, anterior, saldoMes: receitas - despesas, saldo: anterior + receitas - despesas };
 }
 
 export interface FatiaCategoria {
@@ -57,6 +66,8 @@ export function resumoFixos(assinaturas: Assinatura[], mes: string) {
     despesas: soma(contas),
     receitas: soma(valendo.filter((a) => a.tipo === 'receita')),
     pagas: contas.filter((a) => a.pago_mes === mes).length,
+    entradas: valendo.filter((a) => a.tipo === 'receita').length,
+    recebidas: valendo.filter((a) => a.tipo === 'receita' && a.pago_mes === mes).length,
     contas: contas.length,
     fatias: fatias.filter((f) => f.centavos > 0),
   };

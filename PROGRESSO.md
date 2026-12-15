@@ -133,3 +133,14 @@ App pessoal em **React Native (Expo)**, um único código:
 - **APK v8 pronto** (versionCode 8, commit 8941dd0 — sem o ESLint/correções de hooks, que entram no próximo): https://expo.dev/artifacts/eas/kf_weWo89epqHJwPY6PpaNe8Wi3hPfOGScXkXbBe-w0.apk
 - API: removidas as rotas REST `/categorias` e `/transacoes` (e seus schemas), sem uso pelo app. Ficam `/auth/*`, `/sync` e `/health`. Testes reescritos para usar o `/sync` (10 testes).
 - **APK v9 pronto** (versionCode 9, commit d9fe091, com ESLint/correções de hooks): https://expo.dev/artifacts/eas/jC61hmPPSNPyoC1Lb5uqb6pgg7CbGG69W29sZIxb9GM.apk — publicado na Release `v1.0.9`.
+
+## 2026-12-15 — Saldo que passa de mês, receitas em partes, calendário, esqueci a senha
+- Início: "Saldo disponível" = sobra dos meses anteriores + resultado do mês (`totaisDoMes` → `anterior`, `saldoMes`, `saldo`). Receitas/Despesas continuam só do mês. Extrato usa o mesmo saldo.
+- Fixos: receita nova pode ser "Em partes" (2–4 partes, cada uma vira um fixo "Nome (nª parte)" com dia/valor próprios). Receitas ganharam a caixinha "Recebida este mês" (reusa `pago_mes`). Cartão mostra "Falta receber este mês" + barra + "X de Y recebidas"; Início mostra "Recebidas este mês".
+- Calendário próprio (`components/CampoData.tsx`, sem dependência) em transação, dívida e fixo (fixo: data do próximo lançamento, mínimo hoje; mantém o dia 31 se a data não mudar).
+- Esqueci a senha: `POST /auth/esqueci-senha` (código de 6 dígitos, hash, 15 min, resposta igual exista ou não a conta) e `POST /auth/redefinir-senha` (5 erros invalidam o código; troca a senha e já devolve a sessão). Tabela `codigos_senha` (migração `e7b2c4d9f501`). Limites: 3 códigos/e-mail/h, 10 pedidos e 20 tentativas/IP/h. Envio por SMTP (`app/email.py`); sem SMTP em desenvolvimento o código aparece no terminal da API.
+  - Produção precisa de: `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USUARIO`, `SMTP_SENHA` (Gmail: senha de app), opcional `EMAIL_REMETENTE`. Sem isso, o pedido de código responde 503.
+- App: tela de login com "Esqueci minha senha" (`components/RecuperarSenha.tsx`), senha com mostrar/ocultar (`CampoSenha`).
+- Testado local (API + Expo web, banco temporário). 12 testes da API. Ainda não publicado.
+- Cabeçalho: tirado o texto "Sincronizado"; fica só a nuvem (certinho = tudo salvo na nuvem; nuvem com ponto laranja = alteração só no aparelho; cortada = sem internet). Aparece também nas telas com voltar. Toque = salvar agora.
+- Envio automático ao reconectar: `expo-network` (addNetworkStateListener) no APK — quando a internet volta, sincroniza em 1,5 s. Web continua pelo evento `online`. Já existia: ao abrir/voltar ao app, a cada 30 s e 0,8 s após cada alteração. Precisa de APK novo (módulo nativo). Com o app fechado não sincroniza (envia ao abrir).

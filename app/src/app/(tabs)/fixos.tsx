@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
 import { Cabecalho } from '@/components/Cabecalho';
-import { Carregando, Cartao, cores } from '@/components/ui';
+import { BarraProgresso, Carregando, Cartao, cores } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import { dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
 import { encerrada, numeroParcela, quitada } from '@/lib/assinaturas';
@@ -22,6 +22,12 @@ export default function Fixos() {
   );
   const contas = assinaturas.filter((a) => vale(a) && a.tipo === 'despesa');
   const pagas = contas.filter((a) => a.pago_mes === mesAtual).length;
+  const entradas = assinaturas.filter((a) => vale(a) && a.tipo === 'receita');
+  const recebidas = entradas.filter((a) => a.pago_mes === mesAtual).length;
+  // Quanto ainda falta cair este mês (receitas sem a caixinha "recebida" marcada).
+  const somaCent = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
+  const totalReceber = somaCent(entradas);
+  const faltaReceber = somaCent(entradas.filter((a) => a.pago_mes !== mesAtual));
   const total = (tipo: 'receita' | 'despesa') =>
     assinaturas.filter((a) => vale(a) && a.tipo === tipo).reduce((n, a) => n + paraCentavos(a.valor), 0);
 
@@ -53,6 +59,31 @@ export default function Fixos() {
                   Pagas este mês: <Text style={{ color: cores.receita }}>{pagas} de {contas.length}</Text>
                 </Text>
               )}
+              {entradas.length > 0 && (
+                <View
+                  style={s.falta}
+                  accessibilityLabel={faltaReceber > 0
+                    ? `Falta receber ${formatarMoeda(faltaReceber)}. Recebidas ${recebidas} de ${entradas.length}`
+                    : 'Tudo recebido este mês'}
+                >
+                  <View style={s.faltaTopo}>
+                    <Text style={s.rotulo}>Falta receber este mês</Text>
+                    <Text style={s.faltaContagem}>{recebidas} de {entradas.length} recebidas</Text>
+                  </View>
+                  {faltaReceber > 0 ? (
+                    <Text style={[s.total, { color: cores.texto }]}>{formatarMoeda(faltaReceber)}</Text>
+                  ) : (
+                    <Text style={[s.total, { color: cores.receita, fontSize: 17 }]}>✓ Tudo recebido este mês</Text>
+                  )}
+                  <View style={{ marginTop: 8 }}>
+                    <BarraProgresso fracao={totalReceber ? (totalReceber - faltaReceber) / totalReceber : 0} />
+                  </View>
+                  <Text style={s.faltaSub}>
+                    Já recebido: {formatarMoeda(totalReceber - faltaReceber)} de {formatarMoeda(totalReceber)} · marque a
+                    caixinha de cada receita quando o dinheiro cair
+                  </Text>
+                </View>
+              )}
               <Text style={s.explicacao}>
                 Assinaturas, contas e salário: o app lança no extrato automaticamente todo mês, no dia escolhido.
               </Text>
@@ -73,8 +104,10 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
   const fim = encerrada(a, mesAtual);
   const valendo = a.ativa && !fim;
   const n = numeroParcela(a, a.proximo);
-  const podePagar = despesa && valendo;
+  // Despesa: "paga"; receita: "recebida" (útil para quem recebe o salário em partes).
+  const podePagar = valendo;
   const paga = podePagar && a.pago_mes === mesAtual;
+  const marcado = despesa ? 'Paga este mês' : 'Recebida este mês';
 
   function alternarPago() {
     const { id, excluido, modificado_em, ...dados } = a;
@@ -103,7 +136,7 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
                   ? `Parcela ${n} de ${a.parcelas} · ${isoParaBr(a.proximo)}`
                   : `Todo dia ${a.dia} · próximo: ${isoParaBr(a.proximo)}`}
         </Text>
-        {paga && <Text style={s.paga}>Paga este mês</Text>}
+        {paga && <Text style={s.paga}>{marcado}</Text>}
       </View>
       <Text style={[s.valor, { color: despesa ? cores.despesa : cores.receita }]}>
         {despesa ? '−' : '+'} {formatarMoeda(paraCentavos(a.valor))}
@@ -112,7 +145,7 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: paga }}
-          accessibilityLabel={paga ? 'Desmarcar como paga' : 'Marcar como paga'}
+          accessibilityLabel={`${paga ? 'Desmarcar' : 'Marcar'} como ${despesa ? 'paga' : 'recebida'}`}
           onPress={alternarPago}
           hitSlop={10}
           style={({ pressed }) => [s.check, { opacity: pressed ? 0.5 : 1 }]}
@@ -134,6 +167,10 @@ const s = StyleSheet.create({
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
   rotulo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600' },
   total: { fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  falta: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: cores.borda },
+  faltaTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  faltaContagem: { fontSize: 12, color: cores.receita, fontWeight: '700' },
+  faltaSub: { fontSize: 12, color: cores.textoSuave, marginTop: 6, lineHeight: 17 },
   explicacao: { fontSize: 12, color: cores.textoSuave, marginTop: 10, lineHeight: 17 },
   item: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14,

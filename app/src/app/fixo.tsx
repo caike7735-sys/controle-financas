@@ -1,11 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CampoData } from '@/components/CampoData';
 import { Botao, BotaoExcluir, Campo, CampoValor, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
-import { numeroParcela, proximaOcorrencia, somarMeses } from '@/lib/assinaturas';
-import { centavosParaValor, dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
+import { dataNoMes, numeroParcela, proximaOcorrencia, somarMeses } from '@/lib/assinaturas';
+import { centavosParaValor, dataIso, formatarMoeda, paraCentavos } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Assinatura, Tipo } from '@/lib/types';
 
@@ -22,7 +24,14 @@ function Formulario({ existente }: { existente?: Assinatura }) {
   const [tipo, setTipo] = useState<Tipo>(existente?.tipo ?? 'despesa');
   const [centavos, setCentavos] = useState(existente ? paraCentavos(existente.valor) : 0);
   const [descricao, setDescricao] = useState(existente?.descricao ?? '');
-  const [dia, setDia] = useState(existente ? String(existente.dia) : '');
+  const hoje = dataIso();
+  // Data do próximo lançamento (escolhida no calendário); o dia dela vira o "todo dia X".
+  const [data, setData] = useState(() => {
+    if (!existente) return hoje;
+    return existente.proximo >= hoje ? existente.proximo : proximaOcorrencia(existente.dia, hoje);
+  });
+  const [emPartes, setEmPartes] = useState(false);
+  const [partes, setPartes] = useState<Parte[]>([]);
   const [categoriaId, setCategoriaId] = useState<string | null>(existente?.categoria_id ?? null);
   const [ativa, setAtiva] = useState(existente?.ativa ?? true);
   const [parcelado, setParcelado] = useState(!!existente?.parcelas);
@@ -37,31 +46,55 @@ function Formulario({ existente }: { existente?: Assinatura }) {
     Number.isInteger(totalNum) && totalNum >= 1 && totalNum <= 360 &&
     Number.isInteger(atualNum) && atualNum >= 1 && atualNum <= totalNum;
 
-  const diaNum = Number(dia);
-  const diaValido = Number.isInteger(diaNum) && diaNum >= 1 && diaNum <= 31;
+  // Mantém o dia original (ex.: 31) quando a data não foi trocada (fev → 28).
+  const diaNum = existente && data === existente.proximo ? existente.dia : Number(data.slice(8));
+  const partesAtivas = tipo === 'receita' && !existente && emPartes;
+  const totalPartes = partes.reduce((n, p) => n + p.centavos, 0);
 
-  /** Novo, dia alterado ou reativado: recalcula a partir de hoje (não lança meses passados). */
-  function calcularProximo(): string {
-    if (existente && existente.dia === diaNum && existente.ativa === ativa) return existente.proximo;
-    return proximaOcorrencia(diaNum, dataIso());
+  /** Data escolhida; se ficou no passado (ex.: fixo pausado), a próxima a partir de hoje. */
+  function calcularProximo(d = data): string {
+    return d >= hoje ? d : proximaOcorrencia(Number(d.slice(8)), hoje);
+  }
+
+  function ativarPartes(sim: boolean) {
+    setEmPartes(sim);
+    if (!sim || partes.length) return;
+    // Sugestão inicial: 2 partes (a data escolhida e ~15 dias depois), valor dividido ao meio.
+    const [a, m, d] = data.split('-').map(Number);
+    const segunda = calcularProximo(d <= 15 ? dataNoMes(a, m - 1, d + 15) : dataNoMes(a, m, d - 15));
+    const metade = Math.floor(centavos / 2);
+    setPartes([{ data, centavos: centavos - metade }, { data: segunda, centavos: metade }]);
+  }
+
+  function mudarParte(i: number, mudanca: Partial<Parte>) {
+    setPartes((lista) => lista.map((p, j) => (j === i ? { ...p, ...mudanca } : p)));
   }
 
   function gravar() {
-    if (centavos <= 0) return setErro('Informe um valor maior que zero');
+    if (partesAtivas) {
+      const vazia = partes.findIndex((p) => p.centavos <= 0);
+      if (vazia >= 0) return setErro(`Informe o valor da ${vazia + 1}ª parte`);
+    } else if (centavos <= 0) return setErro('Informe um valor maior que zero');
     if (!descricao.trim()) return setErro('Informe uma descrição');
-    if (!diaValido) return setErro('Informe o dia do mês (1 a 31)');
     if (parcelado && !parcelasValidas) return setErro('Parcelas: total de 1 a 360 e próxima parcela entre 1 e o total');
-    const proximo = calcularProximo();
-    salvar(
-      'assinaturas',
-      {
-        tipo, valor: centavosParaValor(centavos), descricao: descricao.trim(), categoria_id: categoriaId,
-        dia: diaNum, proximo, ativa, pago_mes: existente?.pago_mes ?? null,
-        parcelas: parcelado ? totalNum : null,
-        parcela_inicio: parcelado ? somarMeses(proximo.slice(0, 7), 1 - atualNum) : null,
-      },
-      existente?.id,
-    );
+    // Em partes: cada parte vira um fixo próprio (com dia, valor e caixinha "recebida").
+    const itens = partesAtivas
+      ? partes.map((p, i) => ({ data: p.data, centavos: p.centavos, nome: `${descricao.trim()} (${i + 1}ª parte)` }))
+      : [{ data, centavos, nome: descricao.trim() }];
+    for (const item of itens) {
+      const proximo = calcularProximo(item.data);
+      const dia = itens.length > 1 || !existente || item.data !== existente.proximo ? Number(item.data.slice(8)) : diaNum;
+      salvar(
+        'assinaturas',
+        {
+          tipo, valor: centavosParaValor(item.centavos), descricao: item.nome, categoria_id: categoriaId,
+          dia, proximo, ativa, pago_mes: existente?.pago_mes ?? null,
+          parcelas: parcelado ? totalNum : null,
+          parcela_inicio: parcelado ? somarMeses(proximo.slice(0, 7), 1 - atualNum) : null,
+        },
+        existente?.id,
+      );
+    }
     voltar('/fixos');
   }
 
@@ -74,23 +107,81 @@ function Formulario({ existente }: { existente?: Assinatura }) {
           <Chip texto="Receita" ativo={tipo === 'receita'} onPress={() => setTipo('receita')} cor={cores.receita} />
         </View>
 
-        <CampoValor centavos={centavos} onChange={setCentavos} cor={tipo === 'receita' ? cores.receita : cores.despesa} autoFocus={!existente} />
-        <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Netflix, Aluguel, Salário" />
-        <Campo
-          rotulo="Dia do mês"
-          value={dia}
-          onChangeText={(t) => setDia(t.replace(/\D/g, '').slice(0, 2))}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          placeholder="1 a 31"
-          maxLength={2}
-        />
-        {diaValido && ativa && (
-          <Text style={s.dica}>
-            Próximo lançamento: {isoParaBr(calcularProximo())}
-            {diaNum > 28 ? ' (em meses mais curtos, no último dia)' : ''}
-          </Text>
+        {tipo === 'receita' && !existente && (
+          <>
+            <Text style={s.rotulo}>Como você recebe?</Text>
+            <View style={s.linha}>
+              <Chip texto="Tudo de uma vez" ativo={!emPartes} onPress={() => ativarPartes(false)} cor={cores.receita} />
+              <Chip texto="Em partes" ativo={emPartes} onPress={() => ativarPartes(true)} cor={cores.receita} />
+            </View>
+            {emPartes && (
+              <Text style={s.dica}>
+                Para quem recebe o salário dividido (ex.: adiantamento + restante). Cada parte aparece na lista com
+                uma caixinha para marcar quando cair.
+              </Text>
+            )}
+          </>
         )}
+
+        {partesAtivas ? (
+          <>
+            {partes.map((p, i) => (
+              <View key={i} style={s.parte}>
+                <View style={s.parteTopo}>
+                  <Text style={s.parteTitulo}>{i + 1}ª parte</Text>
+                  {partes.length > 2 && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remover ${i + 1}ª parte`}
+                      onPress={() => setPartes((l) => l.filter((_, j) => j !== i))}
+                      hitSlop={10}
+                    >
+                      <Ionicons name="trash-outline" size={20} color={cores.textoSuave} />
+                    </Pressable>
+                  )}
+                </View>
+                <CampoValor centavos={p.centavos} onChange={(c) => mudarParte(i, { centavos: c })} cor={cores.receita} />
+                <CampoData
+                  rotulo="Data em que cai"
+                  valor={p.data}
+                  onChange={(d) => mudarParte(i, { data: d })}
+                  minimo={hoje}
+                  atalhos={false}
+                  dica={`Todo dia ${Number(p.data.slice(8))}${Number(p.data.slice(8)) > 28 ? ' (em meses curtos, no último dia)' : ''}`}
+                />
+              </View>
+            ))}
+            {partes.length < 4 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPartes((l) => [...l, { data: l[l.length - 1]?.data ?? data, centavos: 0 }])}
+                style={({ pressed }) => [s.adicionarParte, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Ionicons name="add-circle-outline" size={20} color={cores.primaria} />
+                <Text style={s.adicionarTexto}>Adicionar parte</Text>
+              </Pressable>
+            )}
+            <Text style={s.totalPartes}>
+              Total no mês: <Text style={{ color: cores.receita }}>{formatarMoeda(totalPartes)}</Text>
+            </Text>
+          </>
+        ) : (
+          <>
+            <CampoValor centavos={centavos} onChange={setCentavos} cor={tipo === 'receita' ? cores.receita : cores.despesa} autoFocus={!existente} />
+            <CampoData
+              rotulo="Próximo lançamento"
+              valor={data}
+              onChange={setData}
+              minimo={hoje}
+              atalhos={false}
+              dica={ativa
+                ? `Lança no extrato todo dia ${diaNum}${diaNum > 28 ? ' (em meses curtos, no último dia)' : ''}`
+                : undefined}
+            />
+          </>
+        )}
+
+        <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Netflix, Aluguel, Salário" />
 
         <Text style={s.rotulo}>Duração</Text>
         <View style={s.linha}>
@@ -123,7 +214,7 @@ function Formulario({ existente }: { existente?: Assinatura }) {
                 />
               </View>
             </View>
-            {parcelasValidas && diaValido && (
+            {parcelasValidas && !partesAtivas && (
               <Text style={s.dica}>
                 Faltam {totalNum - atualNum + 1} de {totalNum} ({formatarMoeda(centavos * (totalNum - atualNum + 1))}) · última em{' '}
                 {mesBr(somarMeses(calcularProximo().slice(0, 7), totalNum - atualNum))}
@@ -175,6 +266,11 @@ function Formulario({ existente }: { existente?: Assinatura }) {
   );
 }
 
+interface Parte {
+  data: string; // "AAAA-MM-DD"
+  centavos: number;
+}
+
 const mesBr = (mes: string) => `${mes.slice(5)}/${mes.slice(0, 4)}`;
 
 const s = StyleSheet.create({
@@ -183,4 +279,16 @@ const s = StyleSheet.create({
   rotulo: { fontSize: 14, color: cores.textoSuave, marginBottom: 8, fontWeight: '500' },
   dica: { fontSize: 13, color: cores.textoSuave, marginTop: -6, marginBottom: 14 },
   link: { color: cores.primaria, fontSize: 14, marginBottom: 12 },
+  parte: {
+    backgroundColor: cores.cartao, borderRadius: 14, borderWidth: 1, borderColor: cores.borda,
+    padding: 12, paddingBottom: 0, marginBottom: 10,
+  },
+  parteTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  parteTitulo: { fontSize: 15, fontWeight: '700', color: cores.texto },
+  adicionarParte: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
+    borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: cores.primaria, marginBottom: 10,
+  },
+  adicionarTexto: { color: cores.primaria, fontSize: 15, fontWeight: '600' },
+  totalPartes: { fontSize: 14, color: cores.textoSuave, fontWeight: '600', marginBottom: 16 },
 });

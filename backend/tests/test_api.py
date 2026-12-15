@@ -265,3 +265,50 @@ def test_assinatura_marcar_paga(client):
     r = client.post("/sync", headers=eu, json={"desde": 0, "assinaturas": [
         {**base, "parcelas": 0, "modificado_em": "2026-12-10T18:00:00Z"}]})
     assert r.status_code == 422
+
+
+def test_esqueci_senha(client, monkeypatch):
+    import re
+
+    from app.routers import auth
+
+    enviados = []
+    monkeypatch.setattr(auth, "enviar_email", lambda para, assunto, texto, html=None: enviados.append((para, texto)))
+    registrar(client)
+
+    # Conta inexistente: mesma resposta, nenhum e-mail.
+    r = client.post("/auth/esqueci-senha", json={"email": "ninguem@teste.com"})
+    assert r.status_code == 202 and not enviados
+
+    assert client.post("/auth/esqueci-senha", json={"email": "EU@teste.com"}).status_code == 202
+    assert enviados[-1][0] == "eu@teste.com"
+    codigo = re.search(r"\b(\d{6})\b", enviados[-1][1]).group(1)
+    errado = "000000" if codigo != "000000" else "111111"
+
+    base = {"email": "eu@teste.com", "nova_senha": "novaSenha123"}
+    assert client.post("/auth/redefinir-senha", json={**base, "codigo": errado}).status_code == 400
+    assert client.post("/auth/redefinir-senha", json={**base, "codigo": "12ab"}).status_code == 422
+    r = client.post("/auth/redefinir-senha", json={**base, "codigo": codigo})
+    assert r.status_code == 200 and r.json()["access_token"]
+    # Código é de uso único; senha antiga não entra mais, a nova sim.
+    assert client.post("/auth/redefinir-senha", json={**base, "codigo": codigo}).status_code == 400
+    assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "senha12345"}).status_code == 401
+    assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "novaSenha123"}).status_code == 200
+
+
+def test_codigo_bloqueia_apos_erros(client, monkeypatch):
+    import re
+
+    from app.routers import auth
+
+    enviados = []
+    monkeypatch.setattr(auth, "enviar_email", lambda para, assunto, texto, html=None: enviados.append(texto))
+    registrar(client)
+    client.post("/auth/esqueci-senha", json={"email": "eu@teste.com"})
+    codigo = re.search(r"\b(\d{6})\b", enviados[-1]).group(1)
+    errado = "000000" if codigo != "000000" else "111111"
+    base = {"email": "eu@teste.com", "nova_senha": "novaSenha123"}
+    for _ in range(auth.MAX_ERROS_CODIGO):
+        client.post("/auth/redefinir-senha", json={**base, "codigo": errado})
+    # Depois de 5 erros o código deixa de valer, mesmo o certo.
+    assert client.post("/auth/redefinir-senha", json={**base, "codigo": codigo}).status_code == 400

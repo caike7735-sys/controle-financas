@@ -2,10 +2,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CampoData } from '@/components/CampoData';
 import { Botao, Campo, Carregando, Chip, cores, MAX_DIGITOS, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import {
-  brParaIso, centavosParaValor, dataIso, formatarCentavos, isoParaBr, mascararData, paraCentavos,
+  centavosParaValor, dataIso, formatarCentavos, paraCentavos,
 } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Tipo, Transacao } from '@/lib/types';
@@ -24,7 +25,7 @@ function Formulario({ existente }: { existente?: Transacao }) {
   const [tipo, setTipo] = useState<Tipo>(existente?.tipo ?? 'despesa');
   const [centavos, setCentavos] = useState(existente ? paraCentavos(existente.valor) : 0);
   const [descricao, setDescricao] = useState(existente?.descricao ?? '');
-  const [data, setData] = useState(isoParaBr(existente?.data ?? dataIso()));
+  const [data, setData] = useState(existente?.data ?? dataIso());
   const [categoriaId, setCategoriaId] = useState<string | null>(existente?.categoria_id ?? null);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
@@ -35,12 +36,10 @@ function Formulario({ existente }: { existente?: Transacao }) {
   }
 
   function salvar() {
-    const iso = brParaIso(data);
     if (centavos <= 0) return setErro('Informe um valor maior que zero');
     if (!descricao.trim()) return setErro('Informe uma descrição');
-    if (!iso) return setErro('Data inválida (use DD/MM/AAAA)');
     salvarTransacao(
-      { tipo, valor: centavosParaValor(centavos), descricao: descricao.trim(), data: iso, categoria_id: categoriaId },
+      { tipo, valor: centavosParaValor(centavos), descricao: descricao.trim(), data, categoria_id: categoriaId },
       existente?.id,
     );
     voltar();
@@ -78,19 +77,7 @@ function Formulario({ existente }: { existente?: Transacao }) {
         />
         <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Mercado" />
 
-        <Campo
-          rotulo="Data"
-          value={data}
-          onChangeText={(t) => setData(mascararData(t))}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          placeholder="DD/MM/AAAA"
-          maxLength={10}
-        />
-        <View style={[s.linha, { marginTop: -6, marginBottom: 8 }]}>
-          <Chip texto="Hoje" ativo={brParaIso(data) === dataIso()} onPress={() => setData(isoParaBr(dataIso()))} />
-          <Chip texto="Ontem" ativo={brParaIso(data) === dataIso(-1)} onPress={() => setData(isoParaBr(dataIso(-1)))} />
-        </View>
+        <CampoData rotulo="Data" valor={data} onChange={setData} />
 
         <Text style={s.rotulo}>Categoria</Text>
         <View style={s.linha}>

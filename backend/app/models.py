@@ -113,3 +113,16 @@ class Tentativa(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     chave: Mapped[str] = mapped_column(String(300), index=True)
     momento: Mapped[datetime] = mapped_column(DateTime, index=True, default=agora_utc)
+
+
+class CodigoSenha(Base):
+    """Código de 6 dígitos para redefinir a senha esquecida (um por usuário; guardado só o hash)."""
+
+    __tablename__ = "codigos_senha"
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True
+    )
+    codigo_hash: Mapped[str] = mapped_column(String(255))
+    expira_em: Mapped[datetime] = mapped_column(DateTime)
+    tentativas: Mapped[int] = mapped_column(Integer, default=0)

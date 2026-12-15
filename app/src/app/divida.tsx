@@ -2,10 +2,11 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CampoData } from '@/components/CampoData';
 import { Botao, BotaoExcluir, Campo, CampoValor, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import { agruparPessoas, chavePessoa, SINAL, TIPOS_DIVIDA } from '@/lib/dividas';
-import { brParaIso, centavosParaValor, dataIso, isoParaBr, mascararData, paraCentavos } from '@/lib/formato';
+import { centavosParaValor, dataIso, paraCentavos } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Divida, TipoDivida } from '@/lib/types';
 
@@ -27,18 +28,16 @@ function Formulario({ existente, pessoaInicial, tipoInicial }: {
   const [pessoa, setPessoa] = useState(existente?.pessoa ?? pessoaInicial ?? '');
   const [centavos, setCentavos] = useState(existente ? paraCentavos(existente.valor) : 0);
   const [descricao, setDescricao] = useState(existente?.descricao ?? '');
-  const [data, setData] = useState(isoParaBr(existente?.data ?? dataIso()));
+  const [data, setData] = useState(existente?.data ?? dataIso());
   const [erro, setErro] = useState<string | null>(null);
   const nomes = useMemo(() => agruparPessoas(dividas).map((p) => p.nome), [dividas]);
 
   function gravar() {
-    const iso = brParaIso(data);
     if (!pessoa.trim()) return setErro('Informe a pessoa');
     if (centavos <= 0) return setErro('Informe um valor maior que zero');
-    if (!iso) return setErro('Data inválida (use DD/MM/AAAA)');
     // Usa a grafia já existente do nome (ex.: "mae" → "Mae") para agrupar certo.
     const nome = nomes.find((n) => chavePessoa(n) === chavePessoa(pessoa)) ?? pessoa.trim();
-    salvar('dividas', { tipo, pessoa: nome, valor: centavosParaValor(centavos), descricao: descricao.trim(), data: iso }, existente?.id);
+    salvar('dividas', { tipo, pessoa: nome, valor: centavosParaValor(centavos), descricao: descricao.trim(), data }, existente?.id);
     voltar('/dividas');
   }
 
@@ -72,15 +71,7 @@ function Formulario({ existente, pessoaInicial, tipoInicial }: {
 
         <CampoValor centavos={centavos} onChange={setCentavos} cor={SINAL[tipo] > 0 ? cores.receita : cores.despesa} />
         <Campo rotulo="Descrição (opcional)" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Conserto do carro" />
-        <Campo
-          rotulo="Data"
-          value={data}
-          onChangeText={(t) => setData(mascararData(t))}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          placeholder="DD/MM/AAAA"
-          maxLength={10}
-        />
+        <CampoData rotulo="Data" valor={data} onChange={setData} />
 
         <MensagemErro texto={erro} />
         <Botao titulo="Salvar" onPress={gravar} estilo={{ marginTop: 8 }} />

@@ -9,24 +9,50 @@ import { useMes } from '@/contexts/MesContext';
 import { MESES } from '@/lib/formato';
 import { cores, Degrade } from './ui';
 
-function infoStatus(status: StatusSync, pendentes: number): { icone: keyof typeof Ionicons.glyphMap; texto: string } {
-  if (status === 'sincronizando') return { icone: 'sync', texto: 'Sincronizando…' };
+/**
+ * Nuvem do cabeçalho: com certinho = tudo salvo na nuvem; com ponto laranja = há algo só no aparelho.
+ * O texto completo fica no rótulo de acessibilidade (leitor de tela) e na dica ao passar o mouse.
+ */
+function infoStatus(status: StatusSync, pendentes: number): {
+  icone: keyof typeof Ionicons.glyphMap; texto: string; pendente: boolean;
+} {
+  if (status === 'sincronizando') return { icone: 'cloud-upload-outline', texto: 'Salvando na nuvem…', pendente: false };
   if (status === 'offline') {
-    return { icone: 'cloud-offline-outline', texto: pendentes ? `Offline · ${pendentes} pendente(s) no aparelho` : 'Offline' };
+    return {
+      icone: 'cloud-offline-outline',
+      texto: pendentes ? `Sem internet: ${pendentes} alteração(ões) salvas só no aparelho` : 'Sem internet',
+      pendente: pendentes > 0,
+    };
   }
-  if (status === 'erro') return { icone: 'alert-circle-outline', texto: 'Erro ao sincronizar · toque para tentar' };
-  if (pendentes) return { icone: 'cloud-upload-outline', texto: `${pendentes} alteração(ões) para sincronizar` };
-  return { icone: 'cloud-done-outline', texto: 'Sincronizado' };
+  if (status === 'erro') return { icone: 'cloud-offline-outline', texto: 'Erro ao salvar na nuvem. Toque para tentar de novo', pendente: true };
+  if (pendentes) return { icone: 'cloud-upload-outline', texto: `${pendentes} alteração(ões) salvas só no aparelho`, pendente: true };
+  return { icone: 'cloud-done', texto: 'Tudo salvo na nuvem', pendente: false };
+}
+
+function Nuvem() {
+  const { status, qtdPendentes, sincronizar } = useDados();
+  const info = infoStatus(status, qtdPendentes);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${info.texto}. Toque para salvar agora`}
+      onPress={sincronizar}
+      hitSlop={8}
+      style={({ pressed }) => [s.botaoIcone, { opacity: pressed ? 0.6 : 1 }]}
+      {...({ title: info.texto } as object)}
+    >
+      <Ionicons name={info.icone} size={24} color="#FFFFFF" />
+      {info.pendente && <View style={s.ponto} />}
+    </Pressable>
+  );
 }
 
 /** Cabeçalho azul: status de sync (ou voltar), navegação por mês (ou título) e sair. */
 export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: string; comMes?: boolean; aoVoltar?: () => void }) {
   const insets = useSafeAreaInsets();
   const { sair } = useAuth();
-  const { status, qtdPendentes, sincronizar } = useDados();
   const { ano, mes, mudarMes } = useMes();
   const [confirmarSaida, setConfirmarSaida] = useState(false);
-  const info = infoStatus(status, qtdPendentes);
 
   function aoSair() {
     if (confirmarSaida) return sair();
@@ -39,13 +65,14 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
       <Degrade />
       <View style={s.linha}>
         {aoVoltar ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={aoVoltar} hitSlop={8} style={s.botaoIcone}>
-            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-          </Pressable>
+          <View style={s.grupo}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={aoVoltar} hitSlop={8} style={s.botaoIcone}>
+              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+            </Pressable>
+            <Nuvem />
+          </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Sincronizar agora" onPress={sincronizar} hitSlop={8} style={s.botaoIcone}>
-            <Ionicons name={info.icone} size={22} color="#FFFFFF" />
-          </Pressable>
+          <Nuvem />
         )}
 
         {comMes ? (
@@ -65,13 +92,21 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
           <Text style={s.titulo}>{titulo}</Text>
         )}
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Sair da conta" onPress={aoSair} hitSlop={8} style={s.botaoIcone}>
-          <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
-        </Pressable>
+        <View style={[s.grupo, aoVoltar && { width: 80, justifyContent: 'flex-end' }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={confirmarSaida ? 'Toque de novo para sair da conta' : 'Sair da conta'}
+            onPress={aoSair}
+            hitSlop={8}
+            style={[s.botaoIcone, confirmarSaida && s.sairConfirmar]}
+          >
+            <Ionicons name="log-out-outline" size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
       </View>
-      <Text style={s.status} numberOfLines={1}>
-        {confirmarSaida ? 'Toque de novo em ⟶ para sair da conta' : info.texto}
-      </Text>
+      {confirmarSaida && (
+        <Text style={s.aviso} numberOfLines={1}>Toque de novo em ⟶ para sair da conta</Text>
+      )}
     </View>
   );
 }
@@ -82,5 +117,14 @@ const s = StyleSheet.create({
   mes: { flexDirection: 'row', alignItems: 'center' },
   botaoIcone: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   titulo: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', minWidth: 110, textAlign: 'center' },
-  status: { color: 'rgba(255,255,255,0.85)', fontSize: 12, textAlign: 'center', marginTop: 2 },
+  grupo: { flexDirection: 'row', alignItems: 'center' },
+  ponto: {
+    position: 'absolute', top: 7, right: 5, width: 10, height: 10, borderRadius: 5,
+    backgroundColor: '#FBBF24', borderWidth: 1.5, borderColor: '#FFFFFF',
+  },
+  sairConfirmar: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 20 },
+  aviso: {
+    position: 'absolute', left: 0, right: 0, bottom: 34, color: '#FFFFFF', fontSize: 12, fontWeight: '600',
+    textAlign: 'center',
+  },
 });
