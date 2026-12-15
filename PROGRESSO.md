@@ -144,3 +144,4 @@ App pessoal em **React Native (Expo)**, um único código:
 - Testado local (API + Expo web, banco temporário). 12 testes da API. Ainda não publicado.
 - Cabeçalho: tirado o texto "Sincronizado"; fica só a nuvem (certinho = tudo salvo na nuvem; nuvem com ponto laranja = alteração só no aparelho; cortada = sem internet). Aparece também nas telas com voltar. Toque = salvar agora.
 - Envio automático ao reconectar: `expo-network` (addNetworkStateListener) no APK — quando a internet volta, sincroniza em 1,5 s. Web continua pelo evento `online`. Já existia: ao abrir/voltar ao app, a cada 30 s e 0,8 s após cada alteração. Precisa de APK novo (módulo nativo). Com o app fechado não sincroniza (envia ao abrir).
+- Publicado (commit d22dad6): API e PWA na Vercel verificados (/health 200, /auth/esqueci-senha 202, PWA com o código novo). versionCode 10 no app.json; build do APK v10 cancelado a pedido (versionCode 10 continua livre para o próximo).
