@@ -38,7 +38,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Produção (Vercel)
 - Projetos: `controle-financas-api` (Root Directory `backend`) e `controle-financas` (Root Directory `app`, `app/vercel.json`).
 - Variáveis da API: `AMBIENTE=producao` (exige `JWT_SECRET` ≥32, desliga `/docs`), `PERMITIR_CADASTRO`, `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` (domínio do PWA), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`.
-- E-mail de recuperação (configurado): Gmail próprio do app como remetente, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USUARIO`, `SMTP_SENHA` (senha de app), `EMAIL_REMETENTE` (só o endereço; o nome "Controle de Finanças" é posto pelo código). Sem elas, o envio do código falha (503).
+- E-mail de recuperação (configurado): Gmail próprio do app como remetente, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USUARIO`, `SMTP_SENHA` (senha de app), `EMAIL_REMETENTE` (só o endereço; o nome "Controle de Finanças" é posto pelo código). Sem elas, o envio do código falha (503). Testado em produção em 2026-12-15: o código chegou. Para trocar a senha de app: gerar outra em myaccount.google.com/apppasswords (logado no Gmail do app), atualizar `SMTP_SENHA` na Vercel e republicar a API.
 
 ## Comandos
 - API local: `cd backend && .venv\Scripts\python run.py` → http://127.0.0.1:8000/docs (`API_HOST=0.0.0.0` para acesso pela rede).
