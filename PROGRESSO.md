@@ -11,7 +11,6 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
 - **Último APK:** v10 (versionCode 10, commit c04e87d) na Release `v1.0.10`. Próximo build: versionCode 11.
-- Pendente: configurar SMTP na Vercel (ver "Esqueci a senha").
 
 ## Arquitetura
 - **Backend** (`backend/`): Python 3.14 local / 3.13 na Vercel, FastAPI, SQLAlchemy 2, Alembic.
@@ -39,7 +38,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Produção (Vercel)
 - Projetos: `controle-financas-api` (Root Directory `backend`) e `controle-financas` (Root Directory `app`, `app/vercel.json`).
 - Variáveis da API: `AMBIENTE=producao` (exige `JWT_SECRET` ≥32, desliga `/docs`), `PERMITIR_CADASTRO`, `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` (domínio do PWA), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET`.
-- Para o e-mail de recuperação: `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USUARIO`, `SMTP_SENHA` (Gmail: senha de app), opcional `EMAIL_REMETENTE`. Sem elas, o envio do código falha (503).
+- E-mail de recuperação (configurado): Gmail próprio do app como remetente, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USUARIO`, `SMTP_SENHA` (senha de app), `EMAIL_REMETENTE` (só o endereço; o nome "Controle de Finanças" é posto pelo código). Sem elas, o envio do código falha (503).
 
 ## Comandos
 - API local: `cd backend && .venv\Scripts\python run.py` → http://127.0.0.1:8000/docs (`API_HOST=0.0.0.0` para acesso pela rede).
