@@ -10,9 +10,8 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Status atual (2026-12-15)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
-- **Último APK:** v9 (versionCode 9) na Release `v1.0.9`. `app.json` já está em versionCode 10 (próximo build).
-- Publicado até o commit d22dad6. Não publicado: fixos separados em abas Despesas/Receitas.
-- Pendente: configurar SMTP na Vercel (ver "Esqueci a senha"); gerar APK v10.
+- **Último APK:** v10 (versionCode 10, commit c04e87d). Próximo build: versionCode 11.
+- Pendente: configurar SMTP na Vercel (ver "Esqueci a senha").
 
 ## Arquitetura
 - **Backend** (`backend/`): Python 3.14 local / 3.13 na Vercel, FastAPI, SQLAlchemy 2, Alembic.
@@ -49,5 +48,6 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub).
 
 ## Histórico de APKs
+- v10 (versionCode 10, commit c04e87d): https://expo.dev/artifacts/eas/T-AWlKMe1HxREoRhYJDadoyBHHSHGXlEznvDiFPRYOc.apk
 - v9 (versionCode 9, commit d9fe091): https://expo.dev/artifacts/eas/jC61hmPPSNPyoC1Lb5uqb6pgg7CbGG69W29sZIxb9GM.apk — Release `v1.0.9`.
 - Releases anteriores no GitHub: `v1.0.7`, `v1.0.6`.

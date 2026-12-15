@@ -11,26 +11,32 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## 📸 Telas
 
-| Início | Gastos fixos no Início | Gastos fixos |
+| Início | Extrato | Gastos fixos — despesas |
 |:---:|:---:|:---:|
-| <img src="docs/prints/inicio.png" width="230" alt="Início"> | <img src="docs/prints/inicio-fixos.png" width="230" alt="Gráfico dos gastos fixos no Início"> | <img src="docs/prints/fixos.png" width="230" alt="Gastos fixos"> |
-| **Extrato** | **Dívidas** | **Cofres** |
-| <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> |
+| <img src="docs/prints/inicio.png" width="230" alt="Início: saldo e gastos fixos"> | <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/fixos-despesas.png" width="230" alt="Gastos fixos: despesas"> |
+| **Gastos fixos — receitas** | **Receita em partes** | **Calendário** |
+| <img src="docs/prints/fixos-receitas.png" width="230" alt="Gastos fixos: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
+| **Dívidas** | **Cofres** | **Esqueci a senha** |
+| <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | <img src="docs/prints/esqueci-senha.png" width="230" alt="Recuperação de senha"> |
 
 <sub>Dados fictícios de demonstração.</sub>
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo, receitas e despesas do mês, gastos fixos com gráfico de rosca por conta (sobra após os fixos e contas pagas) e últimas transações.
+- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), receitas e despesas do mês, gastos fixos com gráfico de rosca por conta e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
-- **Gastos fixos:** contas e assinaturas lançadas automaticamente todo mês, com:
-  - botão para **marcar como paga** no mês e contador "Pagas: X de Y";
-  - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última.
+- **Gastos fixos** em duas abas, **Despesas** e **Receitas**, lançados automaticamente todo mês:
+  - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
+  - caixinha para **marcar como paga/recebida** no mês;
+  - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última;
+  - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios.
+- **Calendário** próprio para escolher datas.
 - **Dívidas:** quem te deve e a quem você deve, com saldo por pessoa.
 - **Cofres:** dinheiro guardado com meta e barra de progresso.
 - **Categorias** com cores acessíveis (paleta validada para daltonismo).
 - **Tema escuro e claro.**
 - **Offline-first:** tudo funciona sem internet e sincroniza quando a conexão volta.
+- **Esqueci a senha:** código de 6 dígitos enviado por e-mail.
 
 ## 🛠️ Tecnologias
 
