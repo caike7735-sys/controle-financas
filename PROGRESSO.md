@@ -7,7 +7,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - Login próprio por pessoa; ninguém vê os dados do outro.
 - **Offline-first**: dados no aparelho + sincronização com a API.
 
-## Status atual (2026-12-15)
+## Status atual (2026-12-16)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
 - **Último APK:** v10 (versionCode 10, commit c04e87d) na Release `v1.0.10`. Próximo build: versionCode 11.
@@ -27,7 +27,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
   - PWA: `public/` (index.html, manifest, sw.js, ícones); `npm run build:web` = export + `scripts/gerar-sw.js` (cache offline versionado).
 
 ## Funcionalidades
-- **Início:** saldo disponível = sobra dos meses anteriores + resultado do mês; cartão Gastos fixos com rosca (só despesas fixas, uma fatia por conta), pagas/recebidas no mês.
+- **Início:** saldo disponível = sobra dos meses anteriores + resultado do mês; botão "+" no cartão de saldo abre `/transacao` (receita/despesa do mês); botão flutuante "+" abre `/fixo` (novo gasto fixo); cartão Gastos fixos com rosca (só despesas fixas, uma fatia por conta), pagas/recebidas no mês.
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia.
 - **Gastos fixos** (`lib/assinaturas.ts`): abas Despesas/Receitas, cada uma com total/mês, quanto falta pagar/receber, "X de Y" e barra; caixinha paga/recebida (`pago_mes`); parcelados (`parcelas`, `parcela_inicio`); receita "Em partes" (2–4 fixos "Nome (nª parte)"). O app lança no extrato quando `proximo <= hoje`; ID da transação = UUID v5(assinatura, mês), sem duplicar entre aparelhos.
 - **Dívidas** (`lib/dividas.ts`): movimentos por pessoa, saldo por pessoa.

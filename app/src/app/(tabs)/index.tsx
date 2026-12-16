@@ -42,7 +42,18 @@ export default function Inicio() {
       ) : (
         <ScrollView style={s.rolagem} contentContainerStyle={s.conteudo}>
           <CartaoDestaque>
-            <Text style={s.ola}>Olá, {sessao?.usuario.nome.split(' ')[0]} 👋</Text>
+            <View style={s.linhaOla}>
+              <Text style={[s.ola, { flex: 1 }]}>Olá, {sessao?.usuario.nome.split(' ')[0]} 👋</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Nova receita ou despesa do mês"
+                onPress={() => router.push('/transacao')}
+                hitSlop={8}
+                style={({ pressed }) => [s.botaoMes, { opacity: pressed ? 0.7 : 1 }]}
+              >
+                <Ionicons name="add" size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
             <Text style={s.rotuloDestaque}>Saldo disponível</Text>
             <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
             {totais.anterior !== 0 && (
@@ -101,7 +112,7 @@ export default function Inicio() {
                 <GraficoRosca key={`fixos-${prefixo}`} fatias={fixos.fatias} />
               </>
             ) : (
-              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Cadastre em Mais → Gastos fixos.</Text>
+              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Toque no + abaixo para cadastrar.</Text>
             )}
           </Cartao>
 
@@ -122,12 +133,12 @@ export default function Inicio() {
                 />
               ))
             ) : (
-              <Text style={s.vazio}>Nenhuma transação neste mês.{'\n'}Toque em + para adicionar.</Text>
+              <Text style={s.vazio}>Nenhuma transação neste mês.{'\n'}Toque no + do cartão de saldo para adicionar.</Text>
             )}
           </Cartao>
         </ScrollView>
       )}
-      <BotaoAdicionar />
+      <BotaoAdicionar rota="/fixo" rotulo="Novo gasto fixo" />
     </View>
   );
 }
@@ -159,7 +170,12 @@ const s = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
   rolagem: { marginTop: -32 },
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
-  ola: { fontSize: 15, color: 'rgba(255,255,255,0.9)', marginBottom: 8 },
+  ola: { fontSize: 15, color: 'rgba(255,255,255,0.9)' },
+  linhaOla: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  botaoMes: {
+    width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+  },
   rotuloDestaque: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
   saldo: { fontSize: 34, fontWeight: '800', color: '#FFFFFF', marginVertical: 4, fontVariant: ['tabular-nums'] },
   sobra: {
