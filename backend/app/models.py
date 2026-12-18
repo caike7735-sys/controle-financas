@@ -88,6 +88,7 @@ class Assinatura(Sincronizavel, Base):
     pago_mes: Mapped[str | None] = mapped_column(String(7), nullable=True)  # "AAAA-MM" marcado como pago
     parcelas: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)  # total; None = sem fim
     parcela_inicio: Mapped[str | None] = mapped_column(String(7), nullable=True)  # "AAAA-MM" da 1ª parcela
+    icone: Mapped[str | None] = mapped_column(String(16), nullable=True)  # avatar (emoji), usado sem categoria
 
 
 class Cofre(Sincronizavel, Base):

@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CampoComAvatar } from '@/components/AvatarCategoria';
 import { CampoData } from '@/components/CampoData';
 import { Botao, BotaoExcluir, Campo, CampoValor, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
@@ -33,7 +34,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
   const [emPartes, setEmPartes] = useState(false);
   const [partes, setPartes] = useState<Parte[]>([]);
   const [categoriaId, setCategoriaId] = useState<string | null>(existente?.categoria_id ?? null);
-  const [ativa, setAtiva] = useState(existente?.ativa ?? true);
+  const [icone, setIcone] = useState<string | null>(existente?.icone ?? null);
   const [parcelado, setParcelado] = useState(!!existente?.parcelas);
   const [totalParcelas, setTotalParcelas] = useState(existente?.parcelas ? String(existente.parcelas) : '');
   const [parcelaAtual, setParcelaAtual] = useState(
@@ -87,8 +88,8 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
       salvar(
         'assinaturas',
         {
-          tipo, valor: centavosParaValor(item.centavos), descricao: item.nome, categoria_id: categoriaId,
-          dia, proximo, ativa, pago_mes: existente?.pago_mes ?? null,
+          tipo, valor: centavosParaValor(item.centavos), descricao: item.nome, categoria_id: categoriaId, icone,
+          dia, proximo, ativa: true, pago_mes: existente?.pago_mes ?? null,
           parcelas: parcelado ? totalNum : null,
           parcela_inicio: parcelado ? somarMeses(proximo.slice(0, 7), 1 - atualNum) : null,
         },
@@ -174,14 +175,15 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
               onChange={setData}
               minimo={hoje}
               atalhos={false}
-              dica={ativa
-                ? `Lança no extrato todo dia ${diaNum}${diaNum > 28 ? ' (em meses curtos, no último dia)' : ''}`
-                : undefined}
+              dica={`Lança no extrato todo dia ${diaNum}${diaNum > 28 ? ' (em meses curtos, no último dia)' : ''}`}
             />
           </>
         )}
 
-        <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Netflix, Aluguel, Salário" />
+        <CampoComAvatar
+          rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Netflix, Aluguel, Salário"
+          icone={icone} aoMudarIcone={setIcone}
+        />
 
         <Text style={s.rotulo}>Duração</Text>
         <View style={s.linha}>
@@ -223,7 +225,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
           </>
         )}
 
-        <Text style={s.rotulo}>Categoria</Text>
+        <Text style={s.rotulo}>Categoria (opcional)</Text>
         <View style={s.linha}>
           <Chip texto="Nenhuma" ativo={categoriaId === null} onPress={() => setCategoriaId(null)} />
           {categorias.map((c) => (
@@ -234,16 +236,6 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
           <Text style={s.link} onPress={() => router.push('/categorias')}>
             Você ainda não tem categorias. Toque aqui para criar.
           </Text>
-        )}
-
-        {existente && (
-          <>
-            <Text style={s.rotulo}>Situação</Text>
-            <View style={s.linha}>
-              <Chip texto="Ativo" ativo={ativa} onPress={() => setAtiva(true)} />
-              <Chip texto="Pausado" ativo={!ativa} onPress={() => setAtiva(false)} />
-            </View>
-          </>
         )}
 
         <MensagemErro texto={erro} />
@@ -258,7 +250,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
         )}
         {existente && (
           <Text style={[s.dica, { marginTop: 12 }]}>
-            Excluir ou pausar não apaga o que já foi lançado no extrato.
+            Excluir não apaga o que já foi lançado no extrato.
           </Text>
         )}
       </ScrollView>

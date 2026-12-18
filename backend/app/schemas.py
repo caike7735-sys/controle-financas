@@ -123,6 +123,7 @@ class AssinaturaSync(SincronizavelSync):
     pago_mes: str | None = Field(None, pattern=MES)
     parcelas: int | None = Field(None, ge=1, le=360)
     parcela_inicio: str | None = Field(None, pattern=MES)
+    icone: str | None = Field(default=None, max_length=16)
 
 
 class CofreSync(SincronizavelSync):

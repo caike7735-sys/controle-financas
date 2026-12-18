@@ -79,7 +79,7 @@ function Formulario({ existente }: { existente?: Transacao }) {
 
         <CampoData rotulo="Data" valor={data} onChange={setData} />
 
-        <Text style={s.rotulo}>Categoria</Text>
+        <Text style={s.rotulo}>Categoria (opcional)</Text>
         <View style={s.linha}>
           <Chip texto="Nenhuma" ativo={categoriaId === null} onPress={() => setCategoriaId(null)} />
           {categorias.map((c) => (

@@ -23,7 +23,7 @@ export default function Inicio() {
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
   const totais = useMemo(() => totaisDoMes(transacoes, prefixo), [transacoes, prefixo]);
-  const fixos = useMemo(() => resumoFixos(assinaturas, prefixo), [assinaturas, prefixo]);
+  const fixos = useMemo(() => resumoFixos(assinaturas, prefixo, categorias), [assinaturas, prefixo, categorias]);
   const mesAtual = prefixo === dataIso().slice(0, 7);
   const ultimas = useMemo(
     () =>

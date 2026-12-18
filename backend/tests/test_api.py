@@ -329,3 +329,24 @@ def test_sync_categoria_editar_avatar_e_excluir(client):
     r = client.post("/sync", headers=h, json={"desde": 0, "categorias": [
         {"id": cid, "nome": "Feira", "excluido": True, "modificado_em": "2026-12-04T10:00:00Z"}]}).json()
     assert r["categorias"][0]["excluido"] is True
+
+
+def test_icone_de_fixo_e_apk_antigo_nao_apaga_avatar(client):
+    h = registrar(client)
+    cid, aid = str(uuid.uuid4()), str(uuid.uuid4())
+    fixo = {"id": aid, "descricao": "Consignado", "valor": "100.00", "tipo": "despesa", "dia": 10,
+            "proximo": "2027-01-10", "ativa": True}
+    r = client.post("/sync", headers=h, json={"desde": 0,
+        "categorias": [{"id": cid, "nome": "Casa", "icone": "🏠", "modificado_em": "2026-12-01T10:00:00Z"}],
+        "assinaturas": [{**fixo, "icone": "💳", "modificado_em": "2026-12-01T10:00:00Z"}]}).json()
+    assert r["assinaturas"][0]["icone"] == "💳"
+    # APK antigo: edita sem mandar "icone" -> o avatar salvo continua.
+    r = client.post("/sync", headers=h, json={"desde": 0,
+        "categorias": [{"id": cid, "nome": "Moradia", "modificado_em": "2026-12-02T10:00:00Z"}],
+        "assinaturas": [{**fixo, "descricao": "Empréstimo", "modificado_em": "2026-12-02T10:00:00Z"}]}).json()
+    assert r["categorias"][0]["nome"] == "Moradia" and r["categorias"][0]["icone"] == "🏠"
+    assert r["assinaturas"][0]["descricao"] == "Empréstimo" and r["assinaturas"][0]["icone"] == "💳"
+    # App novo: remove o avatar mandando null.
+    r = client.post("/sync", headers=h, json={"desde": 0,
+        "assinaturas": [{**fixo, "icone": None, "modificado_em": "2026-12-03T10:00:00Z"}]}).json()
+    assert r["assinaturas"][0]["icone"] is None

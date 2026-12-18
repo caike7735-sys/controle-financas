@@ -158,8 +158,11 @@ function Resumo(p: {
 }
 
 function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
-  const { salvar } = useDados();
+  const { salvar, categorias } = useDados();
   const despesa = a.tipo === 'despesa';
+  // Avatar: o do próprio fixo; se não tiver, o da categoria.
+  const categoria = a.categoria_id ? categorias.find((c) => c.id === a.categoria_id) : undefined;
+  const avatar = a.icone || categoria?.icone;
   const fim = encerrada(a, mesAtual);
   const valendo = a.ativa && !fim;
   const n = numeroParcela(a, a.proximo);
@@ -180,7 +183,7 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
       style={({ pressed }) => [s.item, { opacity: pressed ? 0.85 : valendo ? 1 : 0.6 }]}
     >
       <View style={s.icone}>
-        <Ionicons name="repeat" size={20} color={cores.primaria} />
+        {avatar ? <Text style={s.avatar}>{avatar}</Text> : <Ionicons name="repeat" size={20} color={cores.primaria} />}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.nome} numberOfLines={1}>{a.descricao}</Text>
@@ -239,6 +242,7 @@ const s = StyleSheet.create({
     width: 40, height: 40, borderRadius: 20, backgroundColor: cores.primariaClara,
     alignItems: 'center', justifyContent: 'center', marginRight: 12,
   },
+  avatar: { fontSize: 20 },
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   valor: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },

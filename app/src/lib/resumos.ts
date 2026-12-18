@@ -42,24 +42,57 @@ export function totaisDoMes(transacoes: Transacao[], prefixo: string) {
   return { receitas, despesas, anterior, saldoMes: receitas - despesas, saldo: anterior + receitas - despesas };
 }
 
+/** Uma conta fixa dentro de uma fatia do gráfico. */
+export interface ItemFatia {
+  id: string;
+  nome: string;
+  centavos: number;
+  icone?: string | null;
+}
+
 export interface FatiaCategoria {
   id: string;
   nome: string;
   cor: string;
   centavos: number;
+  icone?: string | null;
+  /** Contas fixas que formam a fatia (maiores primeiro). */
+  itens: ItemFatia[];
+}
+
+/** A fatia tem algo a mais para mostrar ao tocar (várias contas ou descrição diferente do nome)? */
+export function temDetalhes(f: FatiaCategoria): boolean {
+  if (f.itens.length > 1) return true;
+  const item = f.itens[0];
+  return !!item && item.nome.trim().toLowerCase() !== f.nome.trim().toLowerCase();
 }
 
 /** Fixo valendo no mês "AAAA-MM": ativo e (se parcelado) ainda não encerrado. */
 const fixoValendo = (a: Assinatura, mes: string) => a.ativa && !a.excluido && !encerrada(a, mes);
 
-/** Resumo dos gastos fixos do mês: totais, pagas e uma fatia por conta (maiores primeiro). */
-export function resumoFixos(assinaturas: Assinatura[], mes: string) {
+/**
+ * Resumo dos gastos fixos do mês: totais, pagas e as fatias do gráfico (maiores primeiro).
+ * Contas com categoria são agrupadas numa fatia com o nome da categoria (as descrições ficam em `itens`);
+ * contas sem categoria continuam com uma fatia própria, com a descrição como nome.
+ */
+export function resumoFixos(assinaturas: Assinatura[], mes: string, categorias: Categoria[] = []) {
   const valendo = assinaturas.filter((a) => fixoValendo(a, mes));
   const contas = valendo.filter((a) => a.tipo === 'despesa');
   const soma = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
-  // Uma fatia por conta, sempre com o próprio nome (sem agrupar em "Outras"), maiores primeiro.
-  const fatias: FatiaCategoria[] = contas
-    .map((a) => ({ id: a.id, nome: a.descricao, centavos: paraCentavos(a.valor) }))
+  const porId = new Map(categorias.filter((c) => !c.excluido).map((c) => [c.id, c]));
+
+  const grupos = new Map<string, Omit<FatiaCategoria, 'cor'>>();
+  for (const a of contas) {
+    const item = { id: a.id, nome: a.descricao, centavos: paraCentavos(a.valor), icone: a.icone ?? null };
+    const cat = a.categoria_id ? porId.get(a.categoria_id) : undefined;
+    const chave = cat ? cat.id : a.id;
+    const g = grupos.get(chave) ?? { id: chave, nome: cat ? cat.nome : a.descricao, icone: cat ? cat.icone ?? null : a.icone ?? null, centavos: 0, itens: [] };
+    g.centavos += item.centavos;
+    g.itens.push(item);
+    grupos.set(chave, g);
+  }
+  const fatias: FatiaCategoria[] = [...grupos.values()]
+    .map((g) => ({ ...g, itens: g.itens.sort((x, y) => y.centavos - x.centavos || x.nome.localeCompare(y.nome)) }))
     .sort((a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome))
     .map((f, i) => ({ ...f, cor: PALETA_FIXOS[i] ?? cores.neutroGrafico }));
   return {

@@ -57,6 +57,7 @@ export interface Assinatura {
   pago_mes?: string | null; // "AAAA-MM" do mês marcado como pago
   parcelas?: number | null; // total de parcelas; vazio = sem fim
   parcela_inicio?: string | null; // "AAAA-MM" da 1ª parcela
+  icone?: string | null; // avatar (emoji); vale quando o fixo não tem categoria
   excluido: boolean;
   modificado_em: string;
 }

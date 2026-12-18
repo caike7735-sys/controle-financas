@@ -63,7 +63,10 @@ def sincronizar(
     if dados.categorias or dados.transacoes or dados.dividas or dados.assinaturas or dados.cofres or dados.movimentos_cofre:
         versao = nova_versao(db, usuario)
         for item in dados.categorias:
-            registro = _aplicar(db, models.Categoria, item, usuario.id, versao, ignorados, {"nome": item.nome, "icone": item.icone})
+            campos = {"nome": item.nome}
+            if "icone" in item.model_fields_set:  # APK antigo não envia: mantém o avatar salvo
+                campos["icone"] = item.icone
+            registro = _aplicar(db, models.Categoria, item, usuario.id, versao, ignorados, campos)
             if registro is not None and registro.excluido:
                 desvincular_categoria(db, usuario.id, item.id, versao)
         for item in dados.transacoes:
@@ -94,7 +97,7 @@ def sincronizar(
                 "proximo": item.proximo,
                 "ativa": item.ativa,
             }
-            for campo in ("pago_mes", "parcelas", "parcela_inicio"):  # APK antigo não envia: mantém o salvo
+            for campo in ("pago_mes", "parcelas", "parcela_inicio", "icone"):  # APK antigo não envia: mantém o salvo
                 if campo in item.model_fields_set:
                     campos[campo] = getattr(item, campo)
             _aplicar(db, models.Assinatura, item, usuario.id, versao, ignorados, campos)
