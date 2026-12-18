@@ -48,8 +48,10 @@ export default function Extrato() {
   }, [transacoes, prefixo, filtro]);
 
   const resumo =
-    filtro === 'receita' ? `Receitas: ${formatarMoeda(totais.receitas)}`
-      : filtro === 'despesa' ? `Despesas: ${formatarMoeda(totais.despesas)}`
+    filtro === 'receita'
+      ? `Receitas: ${formatarMoeda(totais.receitas)}`
+      : filtro === 'despesa'
+        ? `Despesas: ${formatarMoeda(totais.despesas)}`
         : `Saldo: ${formatarMoeda(totais.saldo)}`;
 
   return (
@@ -68,8 +70,18 @@ export default function Extrato() {
             <View style={s.filtros}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                 <Chip texto="Todas" ativo={filtro === null} onPress={() => setFiltro(null)} />
-                <Chip texto="Despesas" ativo={filtro === 'despesa'} onPress={() => setFiltro('despesa')} cor={cores.despesa} />
-                <Chip texto="Receitas" ativo={filtro === 'receita'} onPress={() => setFiltro('receita')} cor={cores.receita} />
+                <Chip
+                  texto="Despesas"
+                  ativo={filtro === 'despesa'}
+                  onPress={() => setFiltro('despesa')}
+                  cor={cores.despesa}
+                />
+                <Chip
+                  texto="Receitas"
+                  ativo={filtro === 'receita'}
+                  onPress={() => setFiltro('receita')}
+                  cor={cores.receita}
+                />
               </View>
               <Text style={s.resumo}>{resumo}</Text>
             </View>
@@ -97,8 +109,16 @@ const s = StyleSheet.create({
   lista: { marginTop: -32 },
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
   filtros: {
-    backgroundColor: cores.cartao, borderRadius: 18, padding: 14, paddingBottom: 6, marginBottom: 6,
-    shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    backgroundColor: cores.cartao,
+    borderRadius: 18,
+    padding: 14,
+    paddingBottom: 6,
+    marginBottom: 6,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   resumo: { fontSize: 14, color: cores.texto, fontWeight: '600', marginBottom: 8 },
   dia: { fontSize: 13, color: cores.textoSuave, fontWeight: '600', marginTop: 14, marginBottom: 6, marginLeft: 4 },

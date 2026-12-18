@@ -18,8 +18,14 @@ export default function TelaDivida() {
   return <Formulario key={id ?? 'nova'} existente={existente} pessoaInicial={pessoa} tipoInicial={tipo} />;
 }
 
-function Formulario({ existente, pessoaInicial, tipoInicial }: {
-  existente?: Divida; pessoaInicial?: string; tipoInicial?: TipoDivida;
+function Formulario({
+  existente,
+  pessoaInicial,
+  tipoInicial,
+}: {
+  existente?: Divida;
+  pessoaInicial?: string;
+  tipoInicial?: TipoDivida;
 }) {
   const { dividas, salvar, excluir } = useDados();
   const [tipo, setTipo] = useState<TipoDivida>(
@@ -37,7 +43,11 @@ function Formulario({ existente, pessoaInicial, tipoInicial }: {
     if (centavos <= 0) return setErro('Informe um valor maior que zero');
     // Usa a grafia já existente do nome (ex.: "mae" → "Mae") para agrupar certo.
     const nome = nomes.find((n) => chavePessoa(n) === chavePessoa(pessoa)) ?? pessoa.trim();
-    salvar('dividas', { tipo, pessoa: nome, valor: centavosParaValor(centavos), descricao: descricao.trim(), data }, existente?.id);
+    salvar(
+      'dividas',
+      { tipo, pessoa: nome, valor: centavosParaValor(centavos), descricao: descricao.trim(), data },
+      existente?.id,
+    );
     voltar('/dividas');
   }
 
@@ -70,7 +80,13 @@ function Formulario({ existente, pessoaInicial, tipoInicial }: {
         )}
 
         <CampoValor centavos={centavos} onChange={setCentavos} cor={SINAL[tipo] > 0 ? cores.receita : cores.despesa} />
-        <Campo rotulo="Descrição (opcional)" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Conserto do carro" />
+        <Campo
+          rotulo="Descrição (opcional)"
+          value={descricao}
+          onChangeText={setDescricao}
+          maxLength={200}
+          placeholder="Ex.: Conserto do carro"
+        />
         <CampoData rotulo="Data" valor={data} onChange={setData} />
 
         <MensagemErro texto={erro} />

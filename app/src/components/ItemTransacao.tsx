@@ -6,7 +6,11 @@ import { formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
 import type { Transacao } from '@/lib/types';
 import { cores } from './ui';
 
-export function ItemTransacao({ t, nomeCategoria, corCategoria }: {
+export function ItemTransacao({
+  t,
+  nomeCategoria,
+  corCategoria,
+}: {
   t: Transacao;
   nomeCategoria?: string;
   corCategoria?: string;
@@ -23,7 +27,9 @@ export function ItemTransacao({ t, nomeCategoria, corCategoria }: {
         <Ionicons name={receita ? 'arrow-up' : 'arrow-down'} size={18} color={cor} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.titulo} numberOfLines={1}>{t.descricao}</Text>
+        <Text style={s.titulo} numberOfLines={1}>
+          {t.descricao}
+        </Text>
         <Text style={s.sub} numberOfLines={1}>
           {[nomeCategoria ?? 'Sem categoria', isoParaBr(t.data)].join(' · ')}
         </Text>

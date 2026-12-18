@@ -10,10 +10,7 @@ import { formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
 export default function TelaPessoa() {
   const { nome = '' } = useLocalSearchParams<{ nome?: string }>();
   const { pronto, dividas } = useDados();
-  const pessoa = useMemo(
-    () => agruparPessoas(dividas).find((p) => p.chave === chavePessoa(nome)),
-    [dividas, nome],
-  );
+  const pessoa = useMemo(() => agruparPessoas(dividas).find((p) => p.chave === chavePessoa(nome)), [dividas, nome]);
   if (!pronto) return <Carregando />;
 
   const saldo = pessoa?.saldo ?? 0;
@@ -40,7 +37,9 @@ export default function TelaPessoa() {
                   key={t.tipo}
                   texto={t.rotulo}
                   ativo={false}
-                  onPress={() => router.push({ pathname: '/divida', params: { pessoa: pessoa?.nome ?? nome, tipo: t.tipo } })}
+                  onPress={() =>
+                    router.push({ pathname: '/divida', params: { pessoa: pessoa?.nome ?? nome, tipo: t.tipo } })
+                  }
                 />
               ))}
             </View>
@@ -78,11 +77,22 @@ const s = StyleSheet.create({
   conteudo: { padding: 14, paddingBottom: 40, maxWidth: 680, width: '100%', alignSelf: 'center' },
   rotulo: { fontSize: 14, color: cores.textoSuave, fontWeight: '600' },
   saldo: { fontSize: 30, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
-  secao: { fontSize: 13, color: cores.textoSuave, fontWeight: '700', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase' },
+  secao: {
+    fontSize: 13,
+    color: cores.textoSuave,
+    fontWeight: '700',
+    marginBottom: 8,
+    marginLeft: 4,
+    textTransform: 'uppercase',
+  },
   linha: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 },
   item: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14,
-    padding: 12, marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: cores.cartao,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
   },
   tipo: { fontSize: 15, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },

@@ -77,52 +77,58 @@ export default function Login() {
               />
             </Cartao>
           ) : (
-          <>
-          <Cartao>
-            {modoCadastro && (
-              <Campo rotulo="Nome" value={nome} onChangeText={setNome} autoCapitalize="words" autoComplete="name" />
-            )}
-            <Campo
-              rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none"
-              autoComplete="email" keyboardType="email-address" inputMode="email"
-            />
-            <CampoSenha
-              rotulo="Senha" value={senha} onChangeText={setSenha}
-              autoComplete={modoCadastro ? 'new-password' : 'current-password'} onSubmitEditing={enviar}
-            />
-            {!modoCadastro && (
+            <>
+              <Cartao>
+                {modoCadastro && (
+                  <Campo rotulo="Nome" value={nome} onChangeText={setNome} autoCapitalize="words" autoComplete="name" />
+                )}
+                <Campo
+                  rotulo="E-mail"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  inputMode="email"
+                />
+                <CampoSenha
+                  rotulo="Senha"
+                  value={senha}
+                  onChangeText={setSenha}
+                  autoComplete={modoCadastro ? 'new-password' : 'current-password'}
+                  onSubmitEditing={enviar}
+                />
+                {!modoCadastro && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setRecuperando(true);
+                      setErro(null);
+                    }}
+                    hitSlop={8}
+                    style={s.esqueci}
+                  >
+                    <Text style={s.esqueciTexto}>Esqueci minha senha</Text>
+                  </Pressable>
+                )}
+                <MensagemErro texto={erro} />
+                {demorando && <Text style={s.aviso}>Conectando ao servidor… isso pode levar alguns segundos.</Text>}
+                <Botao titulo={modoCadastro ? 'Criar conta' : 'Entrar'} onPress={enviar} carregando={enviando} />
+              </Cartao>
+
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  setRecuperando(true);
+                  setModoCadastro(!modoCadastro);
                   setErro(null);
                 }}
-                hitSlop={8}
-                style={s.esqueci}
+                style={s.alternar}
               >
-                <Text style={s.esqueciTexto}>Esqueci minha senha</Text>
+                <Text style={s.alternarTexto}>
+                  {modoCadastro ? 'Já tenho conta — entrar' : 'Não tem conta? Criar conta'}
+                </Text>
               </Pressable>
-            )}
-            <MensagemErro texto={erro} />
-            {demorando && (
-              <Text style={s.aviso}>Conectando ao servidor… isso pode levar alguns segundos.</Text>
-            )}
-            <Botao titulo={modoCadastro ? 'Criar conta' : 'Entrar'} onPress={enviar} carregando={enviando} />
-          </Cartao>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setModoCadastro(!modoCadastro);
-              setErro(null);
-            }}
-            style={s.alternar}
-          >
-            <Text style={s.alternarTexto}>
-              {modoCadastro ? 'Já tenho conta — entrar' : 'Não tem conta? Criar conta'}
-            </Text>
-          </Pressable>
-          </>
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -133,8 +139,14 @@ export default function Login() {
 const s = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.degradeInicio },
   logo: {
-    width: 72, height: 72, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 14,
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   conteudo: { flexGrow: 1, justifyContent: 'center', padding: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
   titulo: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', textAlign: 'center' },

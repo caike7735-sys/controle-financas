@@ -78,7 +78,9 @@ export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
           )}
         </Svg>
         <View style={s.centro} pointerEvents="none">
-          <Text style={s.centroRotulo} numberOfLines={1}>{atual ? atual.nome : 'Total'}</Text>
+          <Text style={s.centroRotulo} numberOfLines={1}>
+            {atual ? atual.nome : 'Total'}
+          </Text>
           <Text style={s.centroValor}>{formatarMoeda(atual ? atual.centavos : total)}</Text>
         </View>
       </Pressable>
@@ -91,15 +93,24 @@ export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
             <Pressable
               accessibilityRole="button"
               accessibilityState={detalhes ? { expanded: aberta } : { selected: aberta }}
-              accessibilityLabel={detalhes ? `${f.nome}, ${f.itens.length} ${f.itens.length > 1 ? 'contas' : 'conta'}` : f.nome}
+              accessibilityLabel={
+                detalhes ? `${f.nome}, ${f.itens.length} ${f.itens.length > 1 ? 'contas' : 'conta'}` : f.nome
+              }
               onPress={() => alternar(f.id)}
               style={s.legenda}
             >
               <View style={[s.ponto, { backgroundColor: f.cor }]} />
               {comIcone ? <Text style={s.icone}>{f.icone ?? ''}</Text> : null}
-              <Text style={s.nome} numberOfLines={1}>{f.nome}</Text>
+              <Text style={s.nome} numberOfLines={1}>
+                {f.nome}
+              </Text>
               {detalhes ? (
-                <Ionicons name={aberta ? 'chevron-up' : 'chevron-down'} size={14} color={cores.textoSuave} style={s.seta} />
+                <Ionicons
+                  name={aberta ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={cores.textoSuave}
+                  style={s.seta}
+                />
               ) : null}
               <Text style={s.pct}>{porcentagem(f.centavos, total)}</Text>
               <Text style={s.valor}>{formatarMoeda(f.centavos)}</Text>
@@ -107,7 +118,9 @@ export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
             {aberta && detalhes
               ? f.itens.map((i) => (
                   <View key={i.id} style={[s.item, comIcone && { paddingLeft: 54 }]}>
-                    <Text style={s.itemNome} numberOfLines={1}>{i.icone ? `${i.icone} ${i.nome}` : i.nome}</Text>
+                    <Text style={s.itemNome} numberOfLines={1}>
+                      {i.icone ? `${i.icone} ${i.nome}` : i.nome}
+                    </Text>
                     <Text style={s.itemValor}>{formatarMoeda(i.centavos)}</Text>
                   </View>
                 ))
@@ -135,5 +148,12 @@ const s = StyleSheet.create({
   ponto: { width: 12, height: 12, borderRadius: 3, marginRight: 10 },
   nome: { flex: 1, fontSize: 14, color: cores.texto },
   pct: { width: 44, textAlign: 'right', fontSize: 14, color: cores.textoSuave, fontVariant: ['tabular-nums'] },
-  valor: { width: 110, textAlign: 'right', fontSize: 14, fontWeight: '600', color: cores.texto, fontVariant: ['tabular-nums'] },
+  valor: {
+    width: 110,
+    textAlign: 'right',
+    fontSize: 14,
+    fontWeight: '600',
+    color: cores.texto,
+    fontVariant: ['tabular-nums'],
+  },
 });

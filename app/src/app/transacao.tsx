@@ -5,12 +5,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { CampoData } from '@/components/CampoData';
 import { Botao, Campo, Carregando, Chip, cores, MAX_DIGITOS, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
-import {
-  centavosParaValor, dataIso, formatarCentavos, paraCentavos,
-} from '@/lib/formato';
+import { centavosParaValor, dataIso, formatarCentavos, paraCentavos } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Tipo, Transacao } from '@/lib/types';
-
 
 export default function TelaTransacao() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -75,7 +72,13 @@ function Formulario({ existente }: { existente?: Transacao }) {
           style={[s.valor, { color: corTipo }]}
           autoFocus={!existente}
         />
-        <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Mercado" />
+        <Campo
+          rotulo="Descrição"
+          value={descricao}
+          onChangeText={setDescricao}
+          maxLength={200}
+          placeholder="Ex.: Mercado"
+        />
 
         <CampoData rotulo="Data" valor={data} onChange={setData} />
 
@@ -83,7 +86,12 @@ function Formulario({ existente }: { existente?: Transacao }) {
         <View style={s.linha}>
           <Chip texto="Nenhuma" ativo={categoriaId === null} onPress={() => setCategoriaId(null)} />
           {categorias.map((c) => (
-            <Chip key={c.id} texto={c.icone ? `${c.icone} ${c.nome}` : c.nome} ativo={categoriaId === c.id} onPress={() => setCategoriaId(c.id)} />
+            <Chip
+              key={c.id}
+              texto={c.icone ? `${c.icone} ${c.nome}` : c.nome}
+              ativo={categoriaId === c.id}
+              onPress={() => setCategoriaId(c.id)}
+            />
           ))}
         </View>
         {categorias.length === 0 && (

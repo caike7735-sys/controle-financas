@@ -37,7 +37,10 @@ export default function Fixos() {
 
   return (
     <View style={s.tela}>
-      <Cabecalho titulo="Gastos fixos" aoVoltar={() => (router.canGoBack() ? router.back() : router.navigate('/mais'))} />
+      <Cabecalho
+        titulo="Gastos fixos"
+        aoVoltar={() => (router.canGoBack() ? router.back() : router.navigate('/mais'))}
+      />
       {!pronto ? (
         <Carregando />
       ) : (
@@ -49,8 +52,18 @@ export default function Fixos() {
           ListHeaderComponent={
             <View>
               <View style={s.abas} accessibilityRole="tablist">
-                <BotaoAba texto={`Despesas (${contas.length})`} ativo={ehDespesa} cor={cores.despesa} onPress={() => setAba('despesa')} />
-                <BotaoAba texto={`Receitas (${entradas.length})`} ativo={!ehDespesa} cor={cores.receita} onPress={() => setAba('receita')} />
+                <BotaoAba
+                  texto={`Despesas (${contas.length})`}
+                  ativo={ehDespesa}
+                  cor={cores.despesa}
+                  onPress={() => setAba('despesa')}
+                />
+                <BotaoAba
+                  texto={`Receitas (${entradas.length})`}
+                  ativo={!ehDespesa}
+                  cor={cores.receita}
+                  onPress={() => setAba('receita')}
+                />
               </View>
               <Cartao>
                 {ehDespesa ? (
@@ -122,8 +135,17 @@ function BotaoAba({ texto, ativo, cor, onPress }: { texto: string; ativo: boolea
 }
 
 function Resumo(p: {
-  rotulo: string; total: number; falta: number; feitas: number; quantas: number; cor: string;
-  textoFalta: string; textoFeitas: string; textoTudo: string; textoJa: string; dica: string;
+  rotulo: string;
+  total: number;
+  falta: number;
+  feitas: number;
+  quantas: number;
+  cor: string;
+  textoFalta: string;
+  textoFeitas: string;
+  textoTudo: string;
+  textoJa: string;
+  dica: string;
 }) {
   return (
     <View>
@@ -132,13 +154,17 @@ function Resumo(p: {
       {p.quantas > 0 && (
         <View
           style={s.falta}
-          accessibilityLabel={p.falta > 0
-            ? `${p.textoFalta}: ${formatarMoeda(p.falta)}. ${p.feitas} de ${p.quantas} ${p.textoFeitas}`
-            : p.textoTudo}
+          accessibilityLabel={
+            p.falta > 0
+              ? `${p.textoFalta}: ${formatarMoeda(p.falta)}. ${p.feitas} de ${p.quantas} ${p.textoFeitas}`
+              : p.textoTudo
+          }
         >
           <View style={s.faltaTopo}>
             <Text style={s.rotulo}>{p.textoFalta}</Text>
-            <Text style={[s.faltaContagem, { color: p.cor }]}>{p.feitas} de {p.quantas} {p.textoFeitas}</Text>
+            <Text style={[s.faltaContagem, { color: p.cor }]}>
+              {p.feitas} de {p.quantas} {p.textoFeitas}
+            </Text>
           </View>
           {p.falta > 0 ? (
             <Text style={[s.total, { color: cores.texto }]}>{formatarMoeda(p.falta)}</Text>
@@ -186,7 +212,9 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
         {avatar ? <Text style={s.avatar}>{avatar}</Text> : <Ionicons name="repeat" size={20} color={cores.primaria} />}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.nome} numberOfLines={1}>{a.descricao}</Text>
+        <Text style={s.nome} numberOfLines={1}>
+          {a.descricao}
+        </Text>
         <Text style={s.sub}>
           {!a.ativa
             ? 'Pausado'
@@ -235,19 +263,32 @@ const s = StyleSheet.create({
   faltaSub: { fontSize: 12, color: cores.textoSuave, marginTop: 6, lineHeight: 17 },
   explicacao: { fontSize: 12, color: cores.textoSuave, marginTop: 10, lineHeight: 17 },
   item: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14,
-    padding: 12, marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: cores.cartao,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
   },
   icone: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: cores.primariaClara,
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   avatar: { fontSize: 20 },
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   valor: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   abas: {
-    flexDirection: 'row', backgroundColor: cores.borda, borderRadius: 12, padding: 3, marginBottom: 10,
+    flexDirection: 'row',
+    backgroundColor: cores.borda,
+    borderRadius: 12,
+    padding: 3,
+    marginBottom: 10,
   },
   aba: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
   abaTexto: { fontSize: 14, fontWeight: '700', color: cores.textoSuave },

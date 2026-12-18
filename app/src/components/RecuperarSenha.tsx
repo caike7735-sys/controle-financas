@@ -10,7 +10,13 @@ import { ErroApi } from '@/lib/api';
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESPERA_REENVIO = 60; // segundos
 
-export function RecuperarSenha({ emailInicial, aoVoltar }: { emailInicial: string; aoVoltar: (email: string) => void }) {
+export function RecuperarSenha({
+  emailInicial,
+  aoVoltar,
+}: {
+  emailInicial: string;
+  aoVoltar: (email: string) => void;
+}) {
   const { pedirCodigo, redefinirSenha } = useAuth();
   const [etapa, setEtapa] = useState<'email' | 'codigo'>('email');
   const [email, setEmail] = useState(emailInicial);
@@ -29,8 +35,7 @@ export function RecuperarSenha({ emailInicial, aoVoltar }: { emailInicial: strin
     return () => clearTimeout(t);
   }, [espera]);
 
-  const mensagem = (e: unknown) =>
-    e instanceof ErroApi ? e.message : 'Não foi possível continuar. Tente novamente.';
+  const mensagem = (e: unknown) => (e instanceof ErroApi ? e.message : 'Não foi possível continuar. Tente novamente.');
 
   async function enviarCodigo(reenvio = false) {
     const e = email.trim().toLowerCase();
@@ -71,8 +76,15 @@ export function RecuperarSenha({ emailInicial, aoVoltar }: { emailInicial: strin
         <Titulo icone="key-outline" texto="Esqueceu a senha?" />
         <Text style={s.texto}>Sem problema. Digite o e-mail da sua conta e enviaremos um código de 6 números.</Text>
         <Campo
-          rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email"
-          keyboardType="email-address" inputMode="email" onSubmitEditing={() => enviarCodigo()} autoFocus={!email}
+          rotulo="E-mail"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          inputMode="email"
+          onSubmitEditing={() => enviarCodigo()}
+          autoFocus={!email}
         />
         <MensagemErro texto={erro} />
         <Botao titulo="Enviar código" onPress={() => enviarCodigo()} carregando={enviando} />
@@ -86,8 +98,8 @@ export function RecuperarSenha({ emailInicial, aoVoltar }: { emailInicial: strin
     <>
       <Titulo icone="mail-unread-outline" texto="Confira seu e-mail" />
       <Text style={s.texto}>
-        Enviamos um código para <Text style={s.destaque}>{email}</Text>. Ele vale por 15 minutos. Não achou? Veja
-        também a caixa de spam.
+        Enviamos um código para <Text style={s.destaque}>{email}</Text>. Ele vale por 15 minutos. Não achou? Veja também
+        a caixa de spam.
       </Text>
       {aviso && <Text style={s.aviso}>{aviso}</Text>}
 
@@ -108,11 +120,17 @@ export function RecuperarSenha({ emailInicial, aoVoltar }: { emailInicial: strin
       />
 
       <CampoSenha
-        rotulo="Nova senha" value={senha} onChangeText={setSenha} autoComplete="new-password"
+        rotulo="Nova senha"
+        value={senha}
+        onChangeText={setSenha}
+        autoComplete="new-password"
         placeholder="Mínimo 8 caracteres"
       />
       <CampoSenha
-        rotulo="Repita a nova senha" value={confirmar} onChangeText={setConfirmar} autoComplete="new-password"
+        rotulo="Repita a nova senha"
+        value={confirmar}
+        onChangeText={setConfirmar}
+        autoComplete="new-password"
         onSubmitEditing={salvar}
       />
       {senhasDiferentes && <Text style={s.alerta}>As senhas ainda não são iguais</Text>}
@@ -171,8 +189,12 @@ function Voltar({ onPress }: { onPress: () => void }) {
 const s = StyleSheet.create({
   titulo: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   iconeTitulo: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: cores.primariaClara,
-    alignItems: 'center', justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tituloTexto: { fontSize: 18, fontWeight: '800', color: cores.texto },
   texto: { fontSize: 14, color: cores.textoSuave, lineHeight: 20, marginBottom: 14 },
@@ -180,8 +202,17 @@ const s = StyleSheet.create({
   aviso: { fontSize: 13, color: cores.receita, fontWeight: '600', marginBottom: 12 },
   rotulo: { fontSize: 14, color: cores.textoSuave, marginBottom: 6, fontWeight: '500' },
   codigo: {
-    minHeight: 60, borderWidth: 1, borderColor: cores.borda, borderRadius: 12, backgroundColor: cores.cartao,
-    color: cores.texto, fontSize: 28, fontWeight: '800', letterSpacing: 10, textAlign: 'center', marginBottom: 14,
+    minHeight: 60,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    borderRadius: 12,
+    backgroundColor: cores.cartao,
+    color: cores.texto,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: 10,
+    textAlign: 'center',
+    marginBottom: 14,
     fontVariant: ['tabular-nums'],
   },
   alerta: { fontSize: 13, color: cores.erro, marginTop: -8, marginBottom: 12 },

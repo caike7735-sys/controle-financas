@@ -51,14 +51,29 @@ export default function LayoutAbas() {
           tabBarItemStyle: { paddingVertical: android ? 2 : 0 },
           ...(android ? {} : { tabBarIconStyle: { width: tamIcone, height: tamIcone } }),
           tabBarLabelPosition: 'below-icon',
-          tabBarLabelStyle: { fontSize: fonte, lineHeight: android ? 16 : fonte + 3, fontWeight: '600', marginTop: android ? 2 : 1, flexShrink: 0 },
+          tabBarLabelStyle: {
+            fontSize: fonte,
+            lineHeight: android ? 16 : fonte + 3,
+            fontWeight: '600',
+            marginTop: android ? 2 : 1,
+            flexShrink: 0,
+          },
           sceneStyle: { backgroundColor: cores.fundo },
         }}
       >
         <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icone('home', 'home-outline', tamIcone) }} />
-        <Tabs.Screen name="extrato" options={{ title: 'Extrato', tabBarIcon: icone('receipt', 'receipt-outline', tamIcone) }} />
-        <Tabs.Screen name="dividas" options={{ title: 'Dívidas', tabBarIcon: icone('people', 'people-outline', tamIcone) }} />
-        <Tabs.Screen name="cofres" options={{ title: 'Cofres', tabBarIcon: icone('wallet', 'wallet-outline', tamIcone) }} />
+        <Tabs.Screen
+          name="extrato"
+          options={{ title: 'Extrato', tabBarIcon: icone('receipt', 'receipt-outline', tamIcone) }}
+        />
+        <Tabs.Screen
+          name="dividas"
+          options={{ title: 'Dívidas', tabBarIcon: icone('people', 'people-outline', tamIcone) }}
+        />
+        <Tabs.Screen
+          name="cofres"
+          options={{ title: 'Cofres', tabBarIcon: icone('wallet', 'wallet-outline', tamIcone) }}
+        />
         <Tabs.Screen name="mais" options={{ title: 'Mais', tabBarIcon: icone('menu', 'menu-outline', tamIcone) }} />
         {/* Abertas pela aba "Mais" (sem botão próprio na barra). */}
         <Tabs.Screen name="categorias" options={semBotao} />

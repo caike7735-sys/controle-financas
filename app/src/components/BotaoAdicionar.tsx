@@ -20,8 +20,19 @@ export function BotaoAdicionar({ rota = '/transacao', rotulo = 'Nova transação
 
 const s = StyleSheet.create({
   fab: {
-    position: 'absolute', right: 20, bottom: 20, width: 58, height: 58, borderRadius: 29,
-    backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center', elevation: 5,
-    shadowColor: cores.degradeInicio, shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: cores.primaria,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 5,
+    shadowColor: cores.degradeInicio,
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
 });

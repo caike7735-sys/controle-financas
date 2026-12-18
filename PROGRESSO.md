@@ -10,15 +10,15 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Status atual (2026-12-16)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
-- **Último APK:** v12 (versionCode 12) na Release `v1.0.12`. Próximo build: versionCode 13.
+- **Último APK:** v13 (versionCode 13) na Release `v1.0.13`. Próximo build: versionCode 14.
 
 ## Arquitetura
 - **Backend** (`backend/`): Python 3.14 local / 3.13 na Vercel, FastAPI, SQLAlchemy 2, Alembic.
   - `app/`: `main` (migra ao iniciar: `_migrar`), `config`, `database` (Turso via `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`; sem eles, SQLite `financas.db`), `models`, `schemas`, `security` (JWT + Argon2), `limite` (limite de tentativas no banco), `email` (SMTP), `routers/{auth,sync}`.
   - Rotas: `/auth/registrar`, `/auth/login`, `/auth/me`, `/auth/esqueci-senha`, `/auth/redefinir-senha`, `POST /sync`, `/health`.
   - Sync: IDs UUID gerados no app, `modificado_em` (vence o mais recente), exclusão lógica, `versao` por usuário, `reset=true` = app recarrega tudo. Listas: categorias, transacoes, dividas, assinaturas, cofres, movimentos_cofre (listas novas opcionais → APK antigo continua funcionando).
-  - Migrações: `46a38fe7a11f` inicial · `c4c609b3ac8f` dívidas/assinaturas/cofres · `c8631997fa7d` tentativas · `d1f3a9b27c10` pago/parcelas · `e7b2c4d9f501` códigos de senha · `f3a1c7e9b2d4` avatar da categoria (`categorias.icone`).
-  - Testes: `cd backend && .venv\Scripts\python -m pytest` (13).
+  - Migrações: `46a38fe7a11f` inicial · `c4c609b3ac8f` dívidas/assinaturas/cofres · `c8631997fa7d` tentativas · `d1f3a9b27c10` pago/parcelas · `e7b2c4d9f501` códigos de senha · `f3a1c7e9b2d4` avatar da categoria (`categorias.icone`) · `a8d2e5f1c3b7` avatar do fixo (`assinaturas.icone`). `icone` só é alterado quando o app envia o campo (APK antigo não apaga).
+  - Testes: `cd backend && .venv\Scripts\python -m pytest` (14).
 - **App** (`app/`): Expo SDK 58, React Native 0.88, TypeScript, Expo Router (`src/app/`).
   - Abas: Início, Extrato, Dívidas, Cofres, Mais (Gastos fixos e Categorias são abas sem botão).
   - `contexts/DadosContext`: AsyncStorage (`dados:<usuarioId>`), fila de pendentes, sync ao abrir/voltar ao app, a cada 30 s, 0,8 s após alterações e ao reconectar (`expo-network` no APK, evento `online` na web). Token: SecureStore (Android) / localStorage (web).
@@ -27,9 +27,9 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
   - PWA: `public/` (index.html, manifest, sw.js, ícones); `npm run build:web` = export + `scripts/gerar-sw.js` (cache offline versionado).
 
 ## Funcionalidades
-- **Início:** saldo disponível = sobra dos meses anteriores + resultado do mês; botão "+" no cartão de saldo abre `/transacao` (receita/despesa do mês); botão flutuante "+" abre `/fixo` (novo gasto fixo); cartão Gastos fixos com rosca (só despesas fixas, uma fatia por conta), pagas/recebidas no mês.
+- **Início:** saldo disponível = sobra dos meses anteriores + resultado do mês; botão "+" no cartão de saldo abre `/transacao` (receita/despesa do mês); botão flutuante "+" abre `/fixo` (novo gasto fixo); cartão Gastos fixos com rosca (só despesas fixas; uma fatia por categoria, com as contas listadas ao tocar; conta sem categoria = fatia própria com a descrição; `lib/resumos.ts` `resumoFixos`), pagas/recebidas no mês.
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia.
-- **Gastos fixos** (`lib/assinaturas.ts`): abas Despesas/Receitas, cada uma com total/mês, quanto falta pagar/receber, "X de Y" e barra; caixinha paga/recebida (`pago_mes`); parcelados (`parcelas`, `parcela_inicio`); receita "Em partes" (2–4 fixos "Nome (nª parte)"). O app lança no extrato quando `proximo <= hoje`; ID da transação = UUID v5(assinatura, mês), sem duplicar entre aparelhos.
+- **Gastos fixos** (`lib/assinaturas.ts`): abas Despesas/Receitas, cada uma com total/mês, quanto falta pagar/receber, "X de Y" e barra; caixinha paga/recebida (`pago_mes`); parcelados (`parcelas`, `parcela_inicio`); receita "Em partes" (2–4 fixos "Nome (nª parte)"); avatar opcional ao lado da descrição (`CampoComAvatar`); categoria opcional. A opção "Pausado" saiu do formulário: salvar um fixo antigo pausado o reativa (`ativa` continua no banco para o APK antigo). O app lança no extrato quando `proximo <= hoje`; ID da transação = UUID v5(assinatura, mês), sem duplicar entre aparelhos.
 - **Categorias:** avatar em emoji (`categorias.icone`, até 16 caracteres; `components/AvatarCategoria.tsx`: lista `AVATARES`, botão "Escolher avatar" que abre uma grade), botões Editar (nome + avatar) e Excluir (toque duplo para confirmar). Chips de categoria em transação e fixo mostram o emoji. SQLite local antigo: a coluna foi adicionada à mão (`create_all` não altera tabelas).
 - **Dívidas** (`lib/dividas.ts`): movimentos por pessoa, saldo por pessoa.
 - **Cofres** (`lib/cofres.ts`): guardar/retirar, meta opcional.
@@ -44,7 +44,8 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Comandos
 - API local: `cd backend && .venv\Scripts\python run.py` → http://127.0.0.1:8000/docs (`API_HOST=0.0.0.0` para acesso pela rede).
 - App local: `cd app && npx expo start` (web: `--web`). Para usar a API local com o `.env` de produção: `EXPO_PUBLIC_API_URL=http://localhost:8000`.
-- Verificação: `cd app && npx tsc --noEmit && npm run lint`.
+- Verificação: `cd app && npx tsc --noEmit && npm run lint && npm run format:check`.
+- Formatação: Prettier (`app/.prettierrc.json`: aspas simples, 120 colunas) → `cd app && npm run format`.
 - APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub com o arquivo **`controle-financas.apk`** (sempre esse nome: o link fixo `/baixar/controle-financas.apk` do PWA redireciona para a última Release; ver `app/vercel.json`).
 
 ## Histórico de APKs

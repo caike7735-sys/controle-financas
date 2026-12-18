@@ -13,10 +13,16 @@ import { cores, Degrade } from './ui';
  * Nuvem do cabeçalho: com certinho = tudo salvo na nuvem; com ponto laranja = há algo só no aparelho.
  * O texto completo fica no rótulo de acessibilidade (leitor de tela) e na dica ao passar o mouse.
  */
-function infoStatus(status: StatusSync, pendentes: number): {
-  icone: keyof typeof Ionicons.glyphMap; texto: string; pendente: boolean;
+function infoStatus(
+  status: StatusSync,
+  pendentes: number,
+): {
+  icone: keyof typeof Ionicons.glyphMap;
+  texto: string;
+  pendente: boolean;
 } {
-  if (status === 'sincronizando') return { icone: 'cloud-upload-outline', texto: 'Salvando na nuvem…', pendente: false };
+  if (status === 'sincronizando')
+    return { icone: 'cloud-upload-outline', texto: 'Salvando na nuvem…', pendente: false };
   if (status === 'offline') {
     return {
       icone: 'cloud-offline-outline',
@@ -24,8 +30,18 @@ function infoStatus(status: StatusSync, pendentes: number): {
       pendente: pendentes > 0,
     };
   }
-  if (status === 'erro') return { icone: 'cloud-offline-outline', texto: 'Erro ao salvar na nuvem. Toque para tentar de novo', pendente: true };
-  if (pendentes) return { icone: 'cloud-upload-outline', texto: `${pendentes} alteração(ões) salvas só no aparelho`, pendente: true };
+  if (status === 'erro')
+    return {
+      icone: 'cloud-offline-outline',
+      texto: 'Erro ao salvar na nuvem. Toque para tentar de novo',
+      pendente: true,
+    };
+  if (pendentes)
+    return {
+      icone: 'cloud-upload-outline',
+      texto: `${pendentes} alteração(ões) salvas só no aparelho`,
+      pendente: true,
+    };
   return { icone: 'cloud-done', texto: 'Tudo salvo na nuvem', pendente: false };
 }
 
@@ -48,7 +64,15 @@ function Nuvem() {
 }
 
 /** Cabeçalho azul: status de sync (ou voltar), navegação por mês (ou título) e sair. */
-export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: string; comMes?: boolean; aoVoltar?: () => void }) {
+export function Cabecalho({
+  titulo,
+  comMes = false,
+  aoVoltar,
+}: {
+  titulo?: string;
+  comMes?: boolean;
+  aoVoltar?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const { sair } = useAuth();
   const { ano, mes, mudarMes } = useMes();
@@ -66,7 +90,13 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
       <View style={s.linha}>
         {aoVoltar ? (
           <View style={s.grupo}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={aoVoltar} hitSlop={8} style={s.botaoIcone}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+              onPress={aoVoltar}
+              hitSlop={8}
+              style={s.botaoIcone}
+            >
               <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
             </Pressable>
             <Nuvem />
@@ -105,7 +135,9 @@ export function Cabecalho({ titulo, comMes = false, aoVoltar }: { titulo?: strin
         </View>
       </View>
       {confirmarSaida && (
-        <Text style={s.aviso} numberOfLines={1}>Toque de novo em ⟶ para sair da conta</Text>
+        <Text style={s.aviso} numberOfLines={1}>
+          Toque de novo em ⟶ para sair da conta
+        </Text>
       )}
     </View>
   );
@@ -119,12 +151,25 @@ const s = StyleSheet.create({
   titulo: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', minWidth: 110, textAlign: 'center' },
   grupo: { flexDirection: 'row', alignItems: 'center' },
   ponto: {
-    position: 'absolute', top: 7, right: 5, width: 10, height: 10, borderRadius: 5,
-    backgroundColor: '#FBBF24', borderWidth: 1.5, borderColor: '#FFFFFF',
+    position: 'absolute',
+    top: 7,
+    right: 5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#FBBF24',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
   sairConfirmar: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 20 },
   aviso: {
-    position: 'absolute', left: 0, right: 0, bottom: 34, color: '#FFFFFF', fontSize: 12, fontWeight: '600',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 34,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
     textAlign: 'center',
   },
 });

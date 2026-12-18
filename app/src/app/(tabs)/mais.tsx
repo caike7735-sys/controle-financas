@@ -19,8 +19,19 @@ export default function Mais() {
       <Cabecalho titulo="Mais" />
       <ScrollView style={s.lista} contentContainerStyle={s.conteudo}>
         <View style={s.grupo}>
-          <Item icone="repeat" titulo="Gastos fixos" sub={`${assinaturas.length} cadastrado(s) · lançados todo mês`} rota="/fixos" />
-          <Item icone="pricetags" titulo="Categorias" sub={`${categorias.length} categoria(s)`} rota="/categorias" ultimo />
+          <Item
+            icone="repeat"
+            titulo="Gastos fixos"
+            sub={`${assinaturas.length} cadastrado(s) · lançados todo mês`}
+            rota="/fixos"
+          />
+          <Item
+            icone="pricetags"
+            titulo="Categorias"
+            sub={`${categorias.length} categoria(s)`}
+            rota="/categorias"
+            ultimo
+          />
         </View>
 
         <View style={[s.grupo, s.tema]}>
@@ -31,8 +42,16 @@ export default function Mais() {
             <Text style={[s.titulo, { flex: 1 }]}>Tema</Text>
           </View>
           <View style={[s.linha, { marginTop: 10, flexWrap: 'wrap' }]}>
-            <Chip texto="Claro" ativo={temaAtual === 'claro'} onPress={() => temaAtual !== 'claro' && trocarTema('claro')} />
-            <Chip texto="Escuro" ativo={temaAtual === 'escuro'} onPress={() => temaAtual !== 'escuro' && trocarTema('escuro')} />
+            <Chip
+              texto="Claro"
+              ativo={temaAtual === 'claro'}
+              onPress={() => temaAtual !== 'claro' && trocarTema('claro')}
+            />
+            <Chip
+              texto="Escuro"
+              ativo={temaAtual === 'escuro'}
+              onPress={() => temaAtual !== 'escuro' && trocarTema('escuro')}
+            />
           </View>
         </View>
 
@@ -46,7 +65,19 @@ export default function Mais() {
   );
 }
 
-function Item({ icone, titulo, sub, rota, ultimo }: { icone: NomeIcone; titulo: string; sub: string; rota: Href; ultimo?: boolean }) {
+function Item({
+  icone,
+  titulo,
+  sub,
+  rota,
+  ultimo,
+}: {
+  icone: NomeIcone;
+  titulo: string;
+  sub: string;
+  rota: Href;
+  ultimo?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -75,8 +106,13 @@ const s = StyleSheet.create({
   item: { paddingVertical: 14 },
   divisor: { borderBottomWidth: 1, borderBottomColor: cores.borda },
   icone: {
-    width: 38, height: 38, borderRadius: 19, backgroundColor: cores.primariaClara,
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   titulo: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },

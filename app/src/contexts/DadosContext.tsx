@@ -268,13 +268,15 @@ export function DadosProvider({ children }: { children: ReactNode }) {
         if (col === 'categorias') {
           for (const c of ['transacoes', 'assinaturas'] as const) {
             for (const r of Object.values(novo[c])) {
-              if (r.categoria_id === id) novo = gravar(novo, c, { ...r, categoria_id: null, modificado_em: agora } as never);
+              if (r.categoria_id === id)
+                novo = gravar(novo, c, { ...r, categoria_id: null, modificado_em: agora } as never);
             }
           }
         }
         if (col === 'cofres') {
           for (const m of Object.values(novo.movimentos_cofre)) {
-            if (m.cofre_id === id && !m.excluido) novo = gravar(novo, 'movimentos_cofre', { ...m, excluido: true, modificado_em: agora });
+            if (m.cofre_id === id && !m.excluido)
+              novo = gravar(novo, 'movimentos_cofre', { ...m, excluido: true, modificado_em: agora });
           }
         }
         return novo;
@@ -288,9 +290,11 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       const limpo = nome.trim();
       if (!limpo) return 'Informe o nome da categoria';
       const atual = estadoRef.current;
-      const repetida = atual && Object.values(atual.categorias).some(
-        (c) => !c.excluido && c.id !== id && c.nome.toLowerCase() === limpo.toLowerCase(),
-      );
+      const repetida =
+        atual &&
+        Object.values(atual.categorias).some(
+          (c) => !c.excluido && c.id !== id && c.nome.toLowerCase() === limpo.toLowerCase(),
+        );
       if (repetida) return 'Já existe uma categoria com esse nome';
       salvar('categorias', { nome: limpo, icone }, id);
       return null;
@@ -303,7 +307,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     const listas = porColecao(() => [] as Registro[]) as unknown as Listas;
     if (e) {
       for (const col of COLECOES) {
-        (listas as unknown as Record<NomeColecao, Registro[]>)[col] = Object.values(e[col] as MapaGenerico).filter((r) => !r.excluido);
+        (listas as unknown as Record<NomeColecao, Registro[]>)[col] = Object.values(e[col] as MapaGenerico).filter(
+          (r) => !r.excluido,
+        );
       }
       listas.categorias.sort((a: Categoria, b: Categoria) => a.nome.localeCompare(b.nome));
     }

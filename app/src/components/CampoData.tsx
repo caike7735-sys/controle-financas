@@ -18,7 +18,14 @@ function dataPorExtenso(valor: string): string {
   return `${DIAS_SEMANA[dia]}, ${d} de ${MESES[m - 1].toLowerCase()} de ${a}`;
 }
 
-export function CampoData({ rotulo, valor, onChange, minimo, atalhos = true, dica }: {
+export function CampoData({
+  rotulo,
+  valor,
+  onChange,
+  minimo,
+  atalhos = true,
+  dica,
+}: {
   rotulo: string;
   valor: string; // "AAAA-MM-DD"
   onChange: (iso: string) => void;
@@ -85,8 +92,16 @@ function Atalho({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPr
   );
 }
 
-function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
-  valor: string; minimo?: string; aoEscolher: (iso: string) => void; aoFechar: () => void;
+function Calendario({
+  valor,
+  minimo,
+  aoEscolher,
+  aoFechar,
+}: {
+  valor: string;
+  minimo?: string;
+  aoEscolher: (iso: string) => void;
+  aoFechar: () => void;
 }) {
   const [va, vm] = valor.split('-').map(Number);
   const [ano, setAno] = useState(va);
@@ -115,7 +130,12 @@ function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
       <Pressable style={s.fundoModal} onPress={aoFechar} accessibilityLabel="Fechar calendário">
         <Pressable style={s.painel} onPress={() => {}}>
           <View style={s.topo}>
-            <BotaoSeta icone="chevron-back" rotulo="Mês anterior" desativado={!podeVoltar} onPress={() => mudarMes(-1)} />
+            <BotaoSeta
+              icone="chevron-back"
+              rotulo="Mês anterior"
+              desativado={!podeVoltar}
+              onPress={() => mudarMes(-1)}
+            />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Escolher mês e ano"
@@ -123,7 +143,9 @@ function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
               style={s.tituloMes}
               hitSlop={6}
             >
-              <Text style={s.tituloTexto}>{MESES[mes]} {ano}</Text>
+              <Text style={s.tituloTexto}>
+                {MESES[mes]} {ano}
+              </Text>
               <Ionicons name={escolhendoMes ? 'chevron-up' : 'chevron-down'} size={16} color={cores.textoSuave} />
             </Pressable>
             <BotaoSeta icone="chevron-forward" rotulo="Próximo mês" onPress={() => mudarMes(1)} />
@@ -132,8 +154,12 @@ function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
           {escolhendoMes ? (
             <View>
               <View style={s.linhaAno}>
-                <BotaoSeta icone="remove" rotulo="Ano anterior" onPress={() => setAno(ano - 1)}
-                  desativado={!!minMes && ano - 1 < Number(minMes.slice(0, 4))} />
+                <BotaoSeta
+                  icone="remove"
+                  rotulo="Ano anterior"
+                  onPress={() => setAno(ano - 1)}
+                  desativado={!!minMes && ano - 1 < Number(minMes.slice(0, 4))}
+                />
                 <Text style={s.tituloTexto}>{ano}</Text>
                 <BotaoSeta icone="add" rotulo="Próximo ano" onPress={() => setAno(ano + 1)} />
               </View>
@@ -163,7 +189,9 @@ function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
             <>
               <View style={s.linhaSemana}>
                 {SEMANA.map((d, i) => (
-                  <Text key={i} style={s.diaSemana}>{d}</Text>
+                  <Text key={i} style={s.diaSemana}>
+                    {d}
+                  </Text>
                 ))}
               </View>
               <View style={s.grade}>
@@ -230,8 +258,16 @@ function Calendario({ valor, minimo, aoEscolher, aoFechar }: {
   );
 }
 
-function BotaoSeta({ icone, rotulo, onPress, desativado }: {
-  icone: keyof typeof Ionicons.glyphMap; rotulo: string; onPress: () => void; desativado?: boolean;
+function BotaoSeta({
+  icone,
+  rotulo,
+  onPress,
+  desativado,
+}: {
+  icone: keyof typeof Ionicons.glyphMap;
+  rotulo: string;
+  onPress: () => void;
+  desativado?: boolean;
 }) {
   return (
     <Pressable
@@ -251,41 +287,83 @@ const s = StyleSheet.create({
   campo: { marginBottom: 14 },
   rotulo: { fontSize: 14, color: cores.textoSuave, marginBottom: 6, fontWeight: '500' },
   botaoCampo: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14,
-    borderRadius: 12, borderWidth: 1, borderColor: cores.borda, backgroundColor: cores.cartao,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.cartao,
   },
   textoCampo: { flex: 1, fontSize: 16, color: cores.texto, fontWeight: '600' },
   dica: { fontSize: 13, color: cores.textoSuave, marginTop: 6 },
   atalhos: { flexDirection: 'row', gap: 8, marginTop: 8 },
   atalho: {
-    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: cores.borda,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: cores.borda,
     backgroundColor: cores.cartao,
   },
   atalhoTexto: { fontSize: 14, color: cores.texto, fontWeight: '600' },
   fundoModal: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16,
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
   },
   painel: {
-    width: '100%', maxWidth: 360, backgroundColor: cores.cartao, borderRadius: 20, padding: 16,
-    borderWidth: escuroAtivo ? 1 : 0, borderColor: cores.borda,
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: cores.cartao,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: escuroAtivo ? 1 : 0,
+    borderColor: cores.borda,
   },
   topo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   tituloMes: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 8 },
   tituloTexto: { fontSize: 17, fontWeight: '700', color: cores.texto },
   seta: {
-    width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: cores.primariaClara,
   },
   linhaSemana: { flexDirection: 'row' },
-  diaSemana: { width: '14.2857%', textAlign: 'center', fontSize: 12, color: cores.textoSuave, fontWeight: '700', paddingVertical: 4 },
+  diaSemana: {
+    width: '14.2857%',
+    textAlign: 'center',
+    fontSize: 12,
+    color: cores.textoSuave,
+    fontWeight: '700',
+    paddingVertical: 4,
+  },
   grade: { flexDirection: 'row', flexWrap: 'wrap' },
   celula: { width: '14.2857%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   bolinha: {
-    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: 'transparent',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
   textoDia: { fontSize: 15, color: cores.texto, fontVariant: ['tabular-nums'] },
-  linhaAno: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingHorizontal: 30 },
+  linhaAno: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+    paddingHorizontal: 30,
+  },
   gradeMeses: { flexDirection: 'row', flexWrap: 'wrap' },
   celulaMes: { width: '33.33%', paddingVertical: 14, alignItems: 'center', borderRadius: 12 },
   textoMes: { fontSize: 15, color: cores.texto, fontWeight: '600' },

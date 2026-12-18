@@ -26,12 +26,7 @@
       "name": "Controle de Finanças",
       "shortName": "Finanças"
     },
-    "plugins": [
-      "expo-router",
-      "expo-status-bar",
-      "expo-secure-store",
-      "expo-font"
-    ],
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-font"],
     "scheme": "controlefinancas",
     "experiments": {
       "typedRoutes": true

@@ -43,25 +43,25 @@ export default function Categorias() {
       <Cabecalho titulo="Categorias" aoVoltar={() => (router.canGoBack() ? router.back() : router.navigate('/mais'))} />
       {/* Campo fora da lista: não é recriado quando a lista muda. */}
       <View style={[s.conteudo, { marginTop: -32 }]}>
-      <View style={s.cartaoNova}>
-        <Text style={s.tituloCartao}>Nova categoria</Text>
-        <View style={s.linha}>
-          <TextInput
-            ref={campoRef}
-            value={nova}
-            onChangeText={setNova}
-            placeholder="Ex.: Mercado, Lazer"
-            placeholderTextColor={cores.textoSuave}
-            maxLength={100}
-            onSubmitEditing={adicionar}
-            submitBehavior="submit"
-            style={[s.input, { flex: 1 }]}
-          />
-          <Botao titulo="Adicionar" onPress={adicionar} estilo={{ marginLeft: 8 }} />
+        <View style={s.cartaoNova}>
+          <Text style={s.tituloCartao}>Nova categoria</Text>
+          <View style={s.linha}>
+            <TextInput
+              ref={campoRef}
+              value={nova}
+              onChangeText={setNova}
+              placeholder="Ex.: Mercado, Lazer"
+              placeholderTextColor={cores.textoSuave}
+              maxLength={100}
+              onSubmitEditing={adicionar}
+              submitBehavior="submit"
+              style={[s.input, { flex: 1 }]}
+            />
+            <Botao titulo="Adicionar" onPress={adicionar} estilo={{ marginLeft: 8 }} />
+          </View>
+          <SeletorAvatar valor={icone} aoMudar={setIcone} />
+          <MensagemErro texto={erro} />
         </View>
-        <SeletorAvatar valor={icone} aoMudar={setIcone} />
-        <MensagemErro texto={erro} />
-      </View>
       </View>
       <FlatList
         data={categorias}
@@ -119,15 +119,25 @@ function ItemCategoria({ categoria, cor, gasto }: { categoria: Categoria; cor: s
         <>
           <View style={s.linha}>
             <TextInput
-              value={nome} onChangeText={setNome} autoFocus maxLength={100} onSubmitEditing={salvar}
+              value={nome}
+              onChangeText={setNome}
+              autoFocus
+              maxLength={100}
+              onSubmitEditing={salvar}
               style={[s.input, { flex: 1 }]}
             />
             <Botao titulo="Salvar" onPress={salvar} estilo={{ marginLeft: 8 }} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancelar edição" onPress={cancelar} hitSlop={8} style={s.acao}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancelar edição"
+              onPress={cancelar}
+              hitSlop={8}
+              style={s.acao}
+            >
               <Ionicons name="close" size={22} color={cores.textoSuave} />
             </Pressable>
           </View>
-            <SeletorAvatar valor={icone} aoMudar={setIcone} />
+          <SeletorAvatar valor={icone} aoMudar={setIcone} />
           <MensagemErro texto={erro} />
         </>
       ) : (
@@ -139,10 +149,22 @@ function ItemCategoria({ categoria, cor, gasto }: { categoria: Categoria; cor: s
             <Text style={s.nome}>{categoria.nome}</Text>
             <Text style={s.sub}>{gasto ? `Gasto total: ${formatarMoeda(gasto)}` : 'Sem gastos ainda'}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${categoria.nome}`} onPress={editar} hitSlop={8} style={s.acao}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Editar ${categoria.nome}`}
+            onPress={editar}
+            hitSlop={8}
+            style={s.acao}
+          >
             <Ionicons name="create-outline" size={20} color={cores.primaria} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Excluir ${categoria.nome}`} onPress={excluir} hitSlop={8} style={s.acao}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Excluir ${categoria.nome}`}
+            onPress={excluir}
+            hitSlop={8}
+            style={s.acao}
+          >
             {confirmar ? (
               <Text style={s.confirmar}>Confirmar</Text>
             ) : (
@@ -156,20 +178,34 @@ function ItemCategoria({ categoria, cor, gasto }: { categoria: Categoria; cor: s
 }
 
 const sombra = {
-  shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  shadowColor: '#0F172A',
+  shadowOpacity: 0.06,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 2,
 } as const;
 
 const s = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cores.fundo },
   conteudo: { paddingHorizontal: 14, maxWidth: 680, width: '100%', alignSelf: 'center' },
   cartaoNova: {
-    backgroundColor: cores.cartao, borderRadius: 18, padding: 14, marginBottom: 12, ...sombra,
+    backgroundColor: cores.cartao,
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 12,
+    ...sombra,
   },
   tituloCartao: { fontSize: 15, fontWeight: '700', color: cores.texto, marginBottom: 8 },
   linha: { flexDirection: 'row', alignItems: 'center' },
   input: {
-    minHeight: 48, borderWidth: 1, borderColor: cores.borda, borderRadius: 12, paddingHorizontal: 14,
-    fontSize: 16, color: cores.texto, backgroundColor: cores.cartao,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: cores.texto,
+    backgroundColor: cores.cartao,
   },
   item: { backgroundColor: cores.cartao, borderRadius: 14, padding: 12, marginBottom: 8, ...sombra },
   icone: { marginRight: 12 },

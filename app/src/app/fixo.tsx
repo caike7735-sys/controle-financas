@@ -17,7 +17,9 @@ export default function TelaFixo() {
   const { pronto, assinaturas } = useDados();
   if (!pronto) return <Carregando />;
   const existente = id ? assinaturas.find((a) => a.id === id) : undefined;
-  return <Formulario key={id ?? 'novo'} existente={existente} tipoInicial={tipo === 'receita' ? 'receita' : 'despesa'} />;
+  return (
+    <Formulario key={id ?? 'novo'} existente={existente} tipoInicial={tipo === 'receita' ? 'receita' : 'despesa'} />
+  );
 }
 
 function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoInicial: Tipo }) {
@@ -44,8 +46,12 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
   const totalNum = Number(totalParcelas);
   const atualNum = Number(parcelaAtual);
   const parcelasValidas =
-    Number.isInteger(totalNum) && totalNum >= 1 && totalNum <= 360 &&
-    Number.isInteger(atualNum) && atualNum >= 1 && atualNum <= totalNum;
+    Number.isInteger(totalNum) &&
+    totalNum >= 1 &&
+    totalNum <= 360 &&
+    Number.isInteger(atualNum) &&
+    atualNum >= 1 &&
+    atualNum <= totalNum;
 
   // Mantém o dia original (ex.: 31) quando a data não foi trocada (fev → 28).
   const diaNum = existente && data === existente.proximo ? existente.dia : Number(data.slice(8));
@@ -64,7 +70,10 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
     const [a, m, d] = data.split('-').map(Number);
     const segunda = calcularProximo(d <= 15 ? dataNoMes(a, m - 1, d + 15) : dataNoMes(a, m, d - 15));
     const metade = Math.floor(centavos / 2);
-    setPartes([{ data, centavos: centavos - metade }, { data: segunda, centavos: metade }]);
+    setPartes([
+      { data, centavos: centavos - metade },
+      { data: segunda, centavos: metade },
+    ]);
   }
 
   function mudarParte(i: number, mudanca: Partial<Parte>) {
@@ -84,12 +93,20 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
       : [{ data, centavos, nome: descricao.trim() }];
     for (const item of itens) {
       const proximo = calcularProximo(item.data);
-      const dia = itens.length > 1 || !existente || item.data !== existente.proximo ? Number(item.data.slice(8)) : diaNum;
+      const dia =
+        itens.length > 1 || !existente || item.data !== existente.proximo ? Number(item.data.slice(8)) : diaNum;
       salvar(
         'assinaturas',
         {
-          tipo, valor: centavosParaValor(item.centavos), descricao: item.nome, categoria_id: categoriaId, icone,
-          dia, proximo, ativa: true, pago_mes: existente?.pago_mes ?? null,
+          tipo,
+          valor: centavosParaValor(item.centavos),
+          descricao: item.nome,
+          categoria_id: categoriaId,
+          icone,
+          dia,
+          proximo,
+          ativa: true,
+          pago_mes: existente?.pago_mes ?? null,
           parcelas: parcelado ? totalNum : null,
           parcela_inicio: parcelado ? somarMeses(proximo.slice(0, 7), 1 - atualNum) : null,
         },
@@ -117,8 +134,8 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
             </View>
             {emPartes && (
               <Text style={s.dica}>
-                Para quem recebe o salário dividido (ex.: adiantamento + restante). Cada parte aparece na lista com
-                uma caixinha para marcar quando cair.
+                Para quem recebe o salário dividido (ex.: adiantamento + restante). Cada parte aparece na lista com uma
+                caixinha para marcar quando cair.
               </Text>
             )}
           </>
@@ -141,7 +158,11 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
                     </Pressable>
                   )}
                 </View>
-                <CampoValor centavos={p.centavos} onChange={(c) => mudarParte(i, { centavos: c })} cor={cores.receita} />
+                <CampoValor
+                  centavos={p.centavos}
+                  onChange={(c) => mudarParte(i, { centavos: c })}
+                  cor={cores.receita}
+                />
                 <CampoData
                   rotulo="Data em que cai"
                   valor={p.data}
@@ -168,7 +189,12 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
           </>
         ) : (
           <>
-            <CampoValor centavos={centavos} onChange={setCentavos} cor={tipo === 'receita' ? cores.receita : cores.despesa} autoFocus={!existente} />
+            <CampoValor
+              centavos={centavos}
+              onChange={setCentavos}
+              cor={tipo === 'receita' ? cores.receita : cores.despesa}
+              autoFocus={!existente}
+            />
             <CampoData
               rotulo="Próximo lançamento"
               valor={data}
@@ -181,8 +207,13 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
         )}
 
         <CampoComAvatar
-          rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={200} placeholder="Ex.: Netflix, Aluguel, Salário"
-          icone={icone} aoMudarIcone={setIcone}
+          rotulo="Descrição"
+          value={descricao}
+          onChangeText={setDescricao}
+          maxLength={200}
+          placeholder="Ex.: Netflix, Aluguel, Salário"
+          icone={icone}
+          aoMudarIcone={setIcone}
         />
 
         <Text style={s.rotulo}>Duração</Text>
@@ -218,8 +249,8 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
             </View>
             {parcelasValidas && !partesAtivas && (
               <Text style={s.dica}>
-                Faltam {totalNum - atualNum + 1} de {totalNum} ({formatarMoeda(centavos * (totalNum - atualNum + 1))}) · última em{' '}
-                {mesBr(somarMeses(calcularProximo().slice(0, 7), totalNum - atualNum))}
+                Faltam {totalNum - atualNum + 1} de {totalNum} ({formatarMoeda(centavos * (totalNum - atualNum + 1))}) ·
+                última em {mesBr(somarMeses(calcularProximo().slice(0, 7), totalNum - atualNum))}
               </Text>
             )}
           </>
@@ -229,7 +260,12 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
         <View style={s.linha}>
           <Chip texto="Nenhuma" ativo={categoriaId === null} onPress={() => setCategoriaId(null)} />
           {categorias.map((c) => (
-            <Chip key={c.id} texto={c.icone ? `${c.icone} ${c.nome}` : c.nome} ativo={categoriaId === c.id} onPress={() => setCategoriaId(c.id)} />
+            <Chip
+              key={c.id}
+              texto={c.icone ? `${c.icone} ${c.nome}` : c.nome}
+              ativo={categoriaId === c.id}
+              onPress={() => setCategoriaId(c.id)}
+            />
           ))}
         </View>
         {categorias.length === 0 && (
@@ -249,9 +285,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
           />
         )}
         {existente && (
-          <Text style={[s.dica, { marginTop: 12 }]}>
-            Excluir não apaga o que já foi lançado no extrato.
-          </Text>
+          <Text style={[s.dica, { marginTop: 12 }]}>Excluir não apaga o que já foi lançado no extrato.</Text>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -272,14 +306,27 @@ const s = StyleSheet.create({
   dica: { fontSize: 13, color: cores.textoSuave, marginTop: -6, marginBottom: 14 },
   link: { color: cores.primaria, fontSize: 14, marginBottom: 12 },
   parte: {
-    backgroundColor: cores.cartao, borderRadius: 14, borderWidth: 1, borderColor: cores.borda,
-    padding: 12, paddingBottom: 0, marginBottom: 10,
+    backgroundColor: cores.cartao,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    padding: 12,
+    paddingBottom: 0,
+    marginBottom: 10,
   },
   parteTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   parteTitulo: { fontSize: 15, fontWeight: '700', color: cores.texto },
   adicionarParte: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
-    borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: cores.primaria, marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: cores.primaria,
+    marginBottom: 10,
   },
   adicionarTexto: { color: cores.primaria, fontSize: 15, fontWeight: '600' },
   totalPartes: { fontSize: 14, color: cores.textoSuave, fontWeight: '600', marginBottom: 16 },

@@ -15,9 +15,7 @@ const PALETA_FIXOS = [...PALETA_CATEGORIAS, '#4dd0e1', '#c0ca33', '#bc8a5f', '#e
 /** Cor estável por categoria (segue a entidade, não a posição no ranking). */
 export function mapaCoresCategorias(categorias: Categoria[]): Record<string, string> {
   const ordenadas = [...categorias].sort((a, b) => a.id.localeCompare(b.id));
-  return Object.fromEntries(
-    ordenadas.map((c, i) => [c.id, PALETA_CATEGORIAS[i] ?? cores.neutroGrafico]),
-  );
+  return Object.fromEntries(ordenadas.map((c, i) => [c.id, PALETA_CATEGORIAS[i] ?? cores.neutroGrafico]));
 }
 
 export const prefixoMes = (ano: number, mes: number) => `${ano}-${String(mes + 1).padStart(2, '0')}`;
@@ -86,7 +84,13 @@ export function resumoFixos(assinaturas: Assinatura[], mes: string, categorias: 
     const item = { id: a.id, nome: a.descricao, centavos: paraCentavos(a.valor), icone: a.icone ?? null };
     const cat = a.categoria_id ? porId.get(a.categoria_id) : undefined;
     const chave = cat ? cat.id : a.id;
-    const g = grupos.get(chave) ?? { id: chave, nome: cat ? cat.nome : a.descricao, icone: cat ? cat.icone ?? null : a.icone ?? null, centavos: 0, itens: [] };
+    const g = grupos.get(chave) ?? {
+      id: chave,
+      nome: cat ? cat.nome : a.descricao,
+      icone: cat ? (cat.icone ?? null) : (a.icone ?? null),
+      centavos: 0,
+      itens: [],
+    };
     g.centavos += item.centavos;
     g.itens.push(item);
     grupos.set(chave, g);

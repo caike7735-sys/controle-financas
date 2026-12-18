@@ -1,6 +1,16 @@
 export const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
 ];
 
 /** "123.45" -> 12345 (centavos, sem erro de ponto flutuante na soma) */
@@ -16,7 +26,9 @@ export function centavosParaValor(centavos: number): string {
 /** 123456 -> "1.234,56" */
 export function formatarCentavos(centavos: number): string {
   const abs = Math.abs(centavos);
-  const inteiro = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const inteiro = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const decimal = (abs % 100).toString().padStart(2, '0');
   return `${centavos < 0 ? '-' : ''}${inteiro},${decimal}`;
 }
@@ -44,4 +56,3 @@ export function isoParaBr(iso: string): string {
 export function agoraIso(): string {
   return new Date().toISOString();
 }
-

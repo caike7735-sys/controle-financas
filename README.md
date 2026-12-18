@@ -25,13 +25,14 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), receitas e despesas do mês, gastos fixos com gráfico de rosca por conta e últimas transações.
+- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
 - **Gastos fixos** em duas abas, **Despesas** e **Receitas**, lançados automaticamente todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
   - caixinha para **marcar como paga/recebida** no mês;
   - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última;
-  - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios.
+  - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios;
+  - **avatar** (emoji) ao lado da descrição; categoria opcional.
 - **Calendário** próprio para escolher datas.
 - **Dívidas:** quem te deve e a quem você deve, com saldo por pessoa.
 - **Cofres:** dinheiro guardado com meta e barra de progresso.
@@ -79,7 +80,7 @@ app/                  App React Native (Expo)
   src/lib/            Regras: parcelas, dívidas, cofres, formatação, API
   public/             PWA: index.html, manifest e service worker
 backend/              API FastAPI
-  app/routers/        auth, sync, categorias, transações
+  app/routers/        auth (login, cadastro, senha) e sync (sincronização)
   migrations/         Migrações Alembic
   tests/              Testes automatizados
 ```
@@ -100,6 +101,7 @@ python -m venv .venv
 cd app
 npm install
 npx expo start                       # Expo Go (Android) ou "w" para web
+npm run format                       # padroniza a formatação (Prettier)
 ```
 
 Para apontar o app para outra API, copie `app/.env.example` para `app/.env`.

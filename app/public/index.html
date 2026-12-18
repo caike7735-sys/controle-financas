@@ -42,7 +42,9 @@
       try {
         var fundo = localStorage.getItem('tema') === 'claro' ? '#FFFFFF' : '#0E1230';
         document.documentElement.style.backgroundColor = fundo;
-        document.addEventListener('DOMContentLoaded', function () { document.body.style.backgroundColor = fundo; });
+        document.addEventListener('DOMContentLoaded', function () {
+          document.body.style.backgroundColor = fundo;
+        });
       } catch (e) {}
     </script>
   </head>

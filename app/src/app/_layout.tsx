@@ -15,7 +15,7 @@ function Navegacao() {
 
   return (
     <>
-      <StatusBar style={sessao || escuroAtivo ? "light" : "dark"} />
+      <StatusBar style={sessao || escuroAtivo ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: fundoCabecalho },

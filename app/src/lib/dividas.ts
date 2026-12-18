@@ -25,7 +25,9 @@ export interface Pessoa {
 /** Agrupa os movimentos por pessoa: em aberto primeiro (maior valor), depois as liquidadas. */
 export function agruparPessoas(dividas: Divida[]): Pessoa[] {
   const mapa = new Map<string, Pessoa>();
-  const ordenadas = [...dividas].sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em));
+  const ordenadas = [...dividas].sort(
+    (a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em),
+  );
   for (const d of ordenadas) {
     const chave = chavePessoa(d.pessoa);
     const p = mapa.get(chave) ?? { chave, nome: d.pessoa.trim(), saldo: 0, movimentos: [] };

@@ -4,7 +4,15 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
-  BarraProgresso, Botao, BotaoExcluir, Campo, CampoValor, Carregando, Cartao, cores, MensagemErro,
+  BarraProgresso,
+  Botao,
+  BotaoExcluir,
+  Campo,
+  CampoValor,
+  Carregando,
+  Cartao,
+  cores,
+  MensagemErro,
 } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import { progresso, saldosDosCofres } from '@/lib/cofres';
@@ -36,7 +44,14 @@ function EditarCofre({ cofre, aoSalvar }: { cofre?: Cofre; aoSalvar?: () => void
 
   const conteudo = (
     <>
-      <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={100} placeholder="Ex.: Viagem" autoFocus={!cofre} />
+      <Campo
+        rotulo="Nome"
+        value={nome}
+        onChangeText={setNome}
+        maxLength={100}
+        placeholder="Ex.: Viagem"
+        autoFocus={!cofre}
+      />
       <CampoValor rotulo="Meta (opcional)" centavos={meta} onChange={setMeta} />
       <MensagemErro texto={erro} />
       <Botao titulo={cofre ? 'Salvar alterações' : 'Criar cofre'} onPress={gravar} />
@@ -54,9 +69,10 @@ function EditarCofre({ cofre, aoSalvar }: { cofre?: Cofre; aoSalvar?: () => void
 function Detalhe({ cofre }: { cofre: Cofre }) {
   const { movimentos_cofre, salvar, excluir } = useDados();
   const movimentos = useMemo(
-    () => movimentos_cofre
-      .filter((m) => m.cofre_id === cofre.id)
-      .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em)),
+    () =>
+      movimentos_cofre
+        .filter((m) => m.cofre_id === cofre.id)
+        .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em)),
     [movimentos_cofre, cofre.id],
   );
   const saldo = saldosDosCofres(movimentos)[cofre.id] ?? 0;
@@ -149,7 +165,11 @@ function ItemMovimento({ m, aoExcluir }: { m: MovimentoCofre; aoExcluir: () => v
           setTimeout(() => setConfirmar(false), 5000);
         }}
       >
-        {confirmar ? <Text style={s.confirmar}>Confirmar</Text> : <Ionicons name="trash-outline" size={18} color={cores.textoSuave} />}
+        {confirmar ? (
+          <Text style={s.confirmar}>Confirmar</Text>
+        ) : (
+          <Ionicons name="trash-outline" size={18} color={cores.textoSuave} />
+        )}
       </Pressable>
     </View>
   );
@@ -161,10 +181,23 @@ const s = StyleSheet.create({
   saldo: { fontSize: 30, fontWeight: '800', marginTop: 4, color: cores.texto, fontVariant: ['tabular-nums'] },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 4 },
   linha: { flexDirection: 'row' },
-  secao: { fontSize: 13, color: cores.textoSuave, fontWeight: '700', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase' },
+  secao: {
+    fontSize: 13,
+    color: cores.textoSuave,
+    fontWeight: '700',
+    marginBottom: 8,
+    marginLeft: 4,
+    textTransform: 'uppercase',
+  },
   item: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14,
-    paddingVertical: 10, paddingLeft: 12, paddingRight: 4, marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: cores.cartao,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 4,
+    marginBottom: 8,
   },
   tipo: { fontSize: 15, color: cores.texto, fontWeight: '600' },
   valor: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },

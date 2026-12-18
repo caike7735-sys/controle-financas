@@ -60,10 +60,10 @@ function ItemCofre({ cofre, saldo }: { cofre: Cofre; saldo: number }) {
           <Ionicons name="wallet" size={20} color={cores.primaria} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.nome} numberOfLines={1}>{cofre.nome}</Text>
-          <Text style={s.sub}>
-            {cofre.meta ? `Meta: ${formatarMoeda(paraCentavos(cofre.meta))}` : 'Sem meta'}
+          <Text style={s.nome} numberOfLines={1}>
+            {cofre.nome}
           </Text>
+          <Text style={s.sub}>{cofre.meta ? `Meta: ${formatarMoeda(paraCentavos(cofre.meta))}` : 'Sem meta'}</Text>
         </View>
         <Text style={s.valor}>{formatarMoeda(saldo)}</Text>
       </View>
@@ -86,8 +86,13 @@ const s = StyleSheet.create({
   item: { backgroundColor: cores.cartao, borderRadius: 14, padding: 12, marginBottom: 8 },
   linha: { flexDirection: 'row', alignItems: 'center' },
   icone: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: cores.primariaClara,
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },

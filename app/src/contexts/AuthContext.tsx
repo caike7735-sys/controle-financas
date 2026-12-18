@@ -61,7 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, codigo: string, novaSenha: string) => {
       await iniciar(
         await api<RespostaToken>('/auth/redefinir-senha', {
-          metodo: 'POST', corpo: { email, codigo, nova_senha: novaSenha },
+          metodo: 'POST',
+          corpo: { email, codigo, nova_senha: novaSenha },
         }),
       );
     },

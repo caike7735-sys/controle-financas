@@ -57,11 +57,14 @@ export default function Inicio() {
             <Text style={s.rotuloDestaque}>Saldo disponível</Text>
             <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
             {totais.anterior !== 0 && (
-              <View style={s.sobra} accessibilityLabel={`Veio do mês anterior: ${formatarMoeda(totais.anterior)}. Resultado deste mês: ${formatarMoeda(totais.saldoMes)}`}>
+              <View
+                style={s.sobra}
+                accessibilityLabel={`Veio do mês anterior: ${formatarMoeda(totais.anterior)}. Resultado deste mês: ${formatarMoeda(totais.saldoMes)}`}
+              >
                 <Ionicons name="return-down-forward" size={14} color="rgba(255,255,255,0.9)" />
                 <Text style={s.sobraTexto}>
-                  {formatarMoeda(totais.anterior)} veio do mês anterior · este mês:{' '}
-                  {totais.saldoMes >= 0 ? '+' : ''}{formatarMoeda(totais.saldoMes)}
+                  {formatarMoeda(totais.anterior)} veio do mês anterior · este mês: {totais.saldoMes >= 0 ? '+' : ''}
+                  {formatarMoeda(totais.saldoMes)}
                 </Text>
               </View>
             )}
@@ -98,12 +101,18 @@ export default function Inicio() {
             )}
             {mesAtual && fixos.contas > 0 && (
               <Text style={s.fixosInfo}>
-                Pagas este mês: <Text style={{ color: cores.receita }}>{fixos.pagas} de {fixos.contas}</Text>
+                Pagas este mês:{' '}
+                <Text style={{ color: cores.receita }}>
+                  {fixos.pagas} de {fixos.contas}
+                </Text>
               </Text>
             )}
             {mesAtual && fixos.entradas > 0 && (
               <Text style={s.fixosInfo}>
-                Recebidas este mês: <Text style={{ color: cores.receita }}>{fixos.recebidas} de {fixos.entradas}</Text>
+                Recebidas este mês:{' '}
+                <Text style={{ color: cores.receita }}>
+                  {fixos.recebidas} de {fixos.entradas}
+                </Text>
               </Text>
             )}
             {fixos.fatias.length ? (
@@ -133,7 +142,9 @@ export default function Inicio() {
                 />
               ))
             ) : (
-              <Text style={s.vazio}>Nenhuma transação neste mês.{'\n'}Toque no + do cartão de saldo para adicionar.</Text>
+              <Text style={s.vazio}>
+                Nenhuma transação neste mês.{'\n'}Toque no + do cartão de saldo para adicionar.
+              </Text>
             )}
           </Cartao>
         </ScrollView>
@@ -144,8 +155,16 @@ export default function Inicio() {
 }
 
 /** Receitas/despesas sobre o cartão em degradê; toque abre o extrato já filtrado. */
-function Total({ icone, rotulo, valor, filtro }: {
-  icone: 'arrow-up' | 'arrow-down'; rotulo: string; valor: number; filtro: 'receita' | 'despesa';
+function Total({
+  icone,
+  rotulo,
+  valor,
+  filtro,
+}: {
+  icone: 'arrow-up' | 'arrow-down';
+  rotulo: string;
+  valor: number;
+  filtro: 'receita' | 'despesa';
 }) {
   return (
     <Pressable
@@ -173,20 +192,38 @@ const s = StyleSheet.create({
   ola: { fontSize: 15, color: 'rgba(255,255,255,0.9)' },
   linhaOla: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   botaoMes: {
-    width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
   rotuloDestaque: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
   saldo: { fontSize: 34, fontWeight: '800', color: '#FFFFFF', marginVertical: 4, fontVariant: ['tabular-nums'] },
   sobra: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginBottom: 2,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.16)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginBottom: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   sobraTexto: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', fontVariant: ['tabular-nums'] },
   totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   total: { flexDirection: 'row', alignItems: 'center' },
   totalIcone: {
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
   totalValor: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },

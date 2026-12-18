@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useId, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -54,7 +61,12 @@ export const cores = escuroAtivo ? escuro : claro;
 type VarianteBotao = 'primario' | 'secundario' | 'perigo';
 
 export function Botao({
-  titulo, onPress, variante = 'primario', carregando, desativado, estilo,
+  titulo,
+  onPress,
+  variante = 'primario',
+  carregando,
+  desativado,
+  estilo,
 }: {
   titulo: string;
   onPress: () => void;
@@ -77,7 +89,11 @@ export function Botao({
         estilo,
       ]}
     >
-      {carregando ? <ActivityIndicator color={corTexto} /> : <Text style={[s.botaoTexto, { color: corTexto }]}>{titulo}</Text>}
+      {carregando ? (
+        <ActivityIndicator color={corTexto} />
+      ) : (
+        <Text style={[s.botaoTexto, { color: corTexto }]}>{titulo}</Text>
+      )}
     </Pressable>
   );
 }
@@ -123,8 +139,18 @@ export function CampoSenha({ rotulo, ...props }: Omit<TextInputProps, 'secureTex
 export const MAX_DIGITOS = 12; // limite da API: 9.999.999.999,99
 
 /** Campo de valor em centavos: digitar "1234" mostra "12,34". */
-export function CampoValor({ rotulo = 'Valor (R$)', centavos, onChange, cor = cores.texto, autoFocus }: {
-  rotulo?: string; centavos: number; onChange: (centavos: number) => void; cor?: string; autoFocus?: boolean;
+export function CampoValor({
+  rotulo = 'Valor (R$)',
+  centavos,
+  onChange,
+  cor = cores.texto,
+  autoFocus,
+}: {
+  rotulo?: string;
+  centavos: number;
+  onChange: (centavos: number) => void;
+  cor?: string;
+  autoFocus?: boolean;
 }) {
   return (
     <Campo
@@ -169,8 +195,16 @@ function textoSobre(fundo: string): string {
   return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? '#FFFFFF' : '#0A0D24';
 }
 
-export function Chip({ texto, ativo, onPress, cor = cores.primaria }: {
-  texto: string; ativo: boolean; onPress: () => void; cor?: string;
+export function Chip({
+  texto,
+  ativo,
+  onPress,
+  cor = cores.primaria,
+}: {
+  texto: string;
+  ativo: boolean;
+  onPress: () => void;
+  cor?: string;
 }) {
   return (
     <Pressable
@@ -192,8 +226,14 @@ export function Cartao({ children, estilo }: { children: ReactNode; estilo?: Vie
  * Fundo em degradê (roxo → azul no tema escuro). Fica atrás do conteúdo do pai.
  * Mede o tamanho real (onLayout): no Android o SVG não preenche certo com "100%".
  */
-export function Degrade({ raio = 0, inicio = cores.degradeInicio, fim = cores.degradeFim }: {
-  raio?: number; inicio?: string; fim?: string;
+export function Degrade({
+  raio = 0,
+  inicio = cores.degradeInicio,
+  fim = cores.degradeFim,
+}: {
+  raio?: number;
+  inicio?: string;
+  fim?: string;
 }) {
   const id = `dg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [tam, setTam] = useState({ l: 0, a: 0 });
@@ -235,11 +275,7 @@ export function CartaoDestaque({ children, estilo }: { children: ReactNode; esti
 export function BarraProgresso({ fracao, cor = cores.receitaGrafico }: { fracao: number; cor?: string }) {
   const pct = Math.round(Math.min(Math.max(fracao, 0), 1) * 100);
   return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: pct }}
-      style={s.barraFundo}
-    >
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }} style={s.barraFundo}>
       <View style={[s.barra, { width: `${pct}%`, backgroundColor: cor }]} />
     </View>
   );
@@ -264,23 +300,57 @@ const s = StyleSheet.create({
   campo: { marginBottom: 14 },
   rotulo: { fontSize: 14, color: cores.textoSuave, marginBottom: 6, fontWeight: '500' },
   input: {
-    minHeight: 48, borderWidth: 1, borderColor: cores.borda, borderRadius: 12, paddingHorizontal: 14,
-    fontSize: 16, color: cores.texto, backgroundColor: cores.cartao,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: cores.texto,
+    backgroundColor: cores.cartao,
   },
-  olho: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
+  olho: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: cores.borda,
-    backgroundColor: cores.cartao, marginRight: 8, marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.cartao,
+    marginRight: 8,
+    marginBottom: 8,
   },
   chipTexto: { fontSize: 14, color: cores.texto, fontWeight: '500' },
   cartao: {
-    backgroundColor: cores.cartao, borderRadius: 18, padding: 16, marginBottom: 14,
-    shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    backgroundColor: cores.cartao,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   cartaoBorda: { borderWidth: 1, borderColor: cores.borda, shadowColor: '#000000', shadowOpacity: 0.35 },
   cartaoDestaque: {
-    borderRadius: 22, padding: 18, marginBottom: 14, overflow: 'hidden',
-    shadowColor: cores.degradeInicio, shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6,
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 14,
+    overflow: 'hidden',
+    shadowColor: cores.degradeInicio,
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.fundo },
   erro: { color: cores.erro, fontSize: 14, marginBottom: 12 },

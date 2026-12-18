@@ -66,7 +66,9 @@ function ItemPessoa({ pessoa }: { pessoa: Pessoa }) {
         <Ionicons name="person" size={20} color={cores.primaria} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={s.nome} numberOfLines={1}>{pessoa.nome}</Text>
+        <Text style={s.nome} numberOfLines={1}>
+          {pessoa.nome}
+        </Text>
         <Text style={s.sub}>{situacao}</Text>
       </View>
       <Text style={[s.valor, { color: cor }]}>{saldo ? formatarMoeda(Math.abs(saldo)) : '✓'}</Text>
@@ -83,12 +85,21 @@ const s = StyleSheet.create({
   rotulo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600' },
   total: { fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   item: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14,
-    padding: 12, marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: cores.cartao,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
   },
   icone: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: cores.primariaClara,
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: cores.primariaClara,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   nome: { fontSize: 16, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
