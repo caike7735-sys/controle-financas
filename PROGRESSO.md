@@ -49,6 +49,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub com o arquivo **`controle-financas.apk`** (sempre esse nome: o link fixo `/baixar/controle-financas.apk` do PWA redireciona para a última Release; ver `app/vercel.json`).
 
 ## Histórico de APKs
+- v13 (versionCode 13, commit d56c5b2): https://expo.dev/artifacts/eas/T3xArQQwklNEW9d97jvFeRnhpuAwryOB5-rFu7nDBbU.apk — Release `v1.0.13` (gráfico por categoria; avatar nos fixos; sem "Pausado"; 66 avatares). Falta testar no celular.
 - v12 (versionCode 12, commit 501f0b0): https://expo.dev/artifacts/eas/B8ocEBe-Y2urkjMiFfixudE6wvefmY3JZn8hoEJ-fns.apk — Release `v1.0.12` (avatar nas categorias; botões editar/excluir). Falta testar no celular.
 - v11 (versionCode 11, commit 69902b8): https://expo.dev/artifacts/eas/Eq76ZTq8p8IrtbjQALnR6x9gJYR50fizUtCYghbSE5w.apk — Release `v1.0.11` (botão + no cartão de saldo; botão flutuante abre gasto fixo). Instalado e testado no celular em 2026-12-16.
 - v10 (versionCode 10, commit c04e87d): https://expo.dev/artifacts/eas/T-AWlKMe1HxREoRhYJDadoyBHHSHGXlEznvDiFPRYOc.apk — Release `v1.0.10`.
