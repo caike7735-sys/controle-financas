@@ -45,7 +45,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - API local: `cd backend && .venv\Scripts\python run.py` → http://127.0.0.1:8000/docs (`API_HOST=0.0.0.0` para acesso pela rede).
 - App local: `cd app && npx expo start` (web: `--web`). Para usar a API local com o `.env` de produção: `EXPO_PUBLIC_API_URL=http://localhost:8000`.
 - Verificação: `cd app && npx tsc --noEmit && npm run lint`.
-- APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub).
+- APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub com o arquivo **`controle-financas.apk`** (sempre esse nome: o link fixo `/baixar/controle-financas.apk` do PWA redireciona para a última Release; ver `app/vercel.json`).
 
 ## Histórico de APKs
 - v12 (versionCode 12, commit 501f0b0): https://expo.dev/artifacts/eas/B8ocEBe-Y2urkjMiFfixudE6wvefmY3JZn8hoEJ-fns.apk — Release `v1.0.12` (avatar nas categorias; botões editar/excluir). Falta testar no celular.

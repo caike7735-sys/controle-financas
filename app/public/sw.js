@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API e outros domínios: direto na rede
+  if (url.pathname.startsWith('/baixar/')) return; // download do APK (redirecionamento): nunca passa pelo cache
 
   if (req.mode === 'navigate') {
     // Rede primeiro (pega atualizações); offline -> app salvo.

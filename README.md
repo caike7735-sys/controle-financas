@@ -107,7 +107,7 @@ Para apontar o app para outra API, copie `app/.env.example` para `app/.env`.
 ## 📲 Experimente
 
 - **Web/iPhone (PWA):** https://controle-financas-gules.vercel.app — no iPhone, abra no Safari e use *Compartilhar → Adicionar à Tela de Início*.
-- **Android:** baixe o APK na página de [Releases](https://github.com/caike7735-sys/controle-financas/releases).
+- **Android:** baixe o APK em **https://controle-financas-gules.vercel.app/baixar/controle-financas.apk** (sempre a versão mais nova) ou na página de [Releases](https://github.com/caike7735-sys/controle-financas/releases).
 
 ## 📄 Licença
 
