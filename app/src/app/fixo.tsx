@@ -227,7 +227,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
         <View style={s.linha}>
           <Chip texto="Nenhuma" ativo={categoriaId === null} onPress={() => setCategoriaId(null)} />
           {categorias.map((c) => (
-            <Chip key={c.id} texto={c.nome} ativo={categoriaId === c.id} onPress={() => setCategoriaId(c.id)} />
+            <Chip key={c.id} texto={c.icone ? `${c.icone} ${c.nome}` : c.nome} ativo={categoriaId === c.id} onPress={() => setCategoriaId(c.id)} />
           ))}
         </View>
         {categorias.length === 0 && (

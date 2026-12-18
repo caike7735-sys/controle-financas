@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { ComponentRef, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AvatarCategoria, SeletorAvatar } from '@/components/AvatarCategoria';
 import { Cabecalho } from '@/components/Cabecalho';
 import { Botao, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
@@ -13,6 +14,7 @@ import type { Categoria } from '@/lib/types';
 export default function Categorias() {
   const { categorias, transacoes, salvarCategoria } = useDados();
   const [nova, setNova] = useState('');
+  const [icone, setIcone] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const campoRef = useRef<ComponentRef<typeof TextInput>>(null);
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
@@ -27,9 +29,12 @@ export default function Categorias() {
   }, [transacoes]);
 
   function adicionar() {
-    const falha = salvarCategoria(nova);
+    const falha = salvarCategoria(nova, undefined, icone);
     setErro(falha);
-    if (!falha) setNova('');
+    if (!falha) {
+      setNova('');
+      setIcone(null);
+    }
     setTimeout(() => campoRef.current?.focus(), 0); // mantém o foco para cadastrar várias seguidas
   }
 
@@ -45,7 +50,7 @@ export default function Categorias() {
             ref={campoRef}
             value={nova}
             onChangeText={setNova}
-            placeholder="Ex.: Mercado, Transporte, Lazer"
+            placeholder="Ex.: Mercado, Lazer"
             placeholderTextColor={cores.textoSuave}
             maxLength={100}
             onSubmitEditing={adicionar}
@@ -54,6 +59,7 @@ export default function Categorias() {
           />
           <Botao titulo="Adicionar" onPress={adicionar} estilo={{ marginLeft: 8 }} />
         </View>
+        <SeletorAvatar valor={icone} aoMudar={setIcone} />
         <MensagemErro texto={erro} />
       </View>
       </View>
@@ -75,13 +81,27 @@ function ItemCategoria({ categoria, cor, gasto }: { categoria: Categoria; cor: s
   const { salvarCategoria, excluirCategoria } = useDados();
   const [editando, setEditando] = useState(false);
   const [nome, setNome] = useState(categoria.nome);
+  const [icone, setIcone] = useState<string | null>(categoria.icone ?? null);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmar, setConfirmar] = useState(false);
 
   function salvar() {
-    const falha = salvarCategoria(nome, categoria.id);
+    const falha = salvarCategoria(nome, categoria.id, icone);
     setErro(falha);
     if (!falha) setEditando(false);
+  }
+
+  function editar() {
+    setNome(categoria.nome);
+    setIcone(categoria.icone ?? null);
+    setErro(null);
+    setConfirmar(false);
+    setEditando(true);
+  }
+
+  function cancelar() {
+    setErro(null);
+    setEditando(false);
   }
 
   function excluir() {
@@ -103,19 +123,26 @@ function ItemCategoria({ categoria, cor, gasto }: { categoria: Categoria; cor: s
               style={[s.input, { flex: 1 }]}
             />
             <Botao titulo="Salvar" onPress={salvar} estilo={{ marginLeft: 8 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancelar edição" onPress={cancelar} hitSlop={8} style={s.acao}>
+              <Ionicons name="close" size={22} color={cores.textoSuave} />
+            </Pressable>
           </View>
+            <SeletorAvatar valor={icone} aoMudar={setIcone} />
           <MensagemErro texto={erro} />
         </>
       ) : (
         <View style={s.linha}>
-          <View style={[s.icone, { backgroundColor: `${cor}22` }]}>
-            <Ionicons name="pricetag" size={18} color={cor} />
+          <View style={s.icone}>
+            <AvatarCategoria icone={categoria.icone} cor={cor} />
           </View>
-          <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={() => setEditando(true)}>
+          <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={editar}>
             <Text style={s.nome}>{categoria.nome}</Text>
-            <Text style={s.sub}>{gasto ? `Gasto total: ${formatarMoeda(gasto)}` : 'Toque para renomear'}</Text>
+            <Text style={s.sub}>{gasto ? `Gasto total: ${formatarMoeda(gasto)}` : 'Sem gastos ainda'}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Excluir ${categoria.nome}`} onPress={excluir} hitSlop={8} style={s.excluir}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${categoria.nome}`} onPress={editar} hitSlop={8} style={s.acao}>
+            <Ionicons name="create-outline" size={20} color={cores.primaria} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Excluir ${categoria.nome}`} onPress={excluir} hitSlop={8} style={s.acao}>
             {confirmar ? (
               <Text style={s.confirmar}>Confirmar</Text>
             ) : (
@@ -145,10 +172,10 @@ const s = StyleSheet.create({
     fontSize: 16, color: cores.texto, backgroundColor: cores.cartao,
   },
   item: { backgroundColor: cores.cartao, borderRadius: 14, padding: 12, marginBottom: 8, ...sombra },
-  icone: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  icone: { marginRight: 12 },
   nome: { fontSize: 15, color: cores.texto, fontWeight: '600' },
   sub: { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
-  excluir: { minWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  acao: { minWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   confirmar: { color: cores.despesa, fontSize: 14, fontWeight: '700' },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginTop: 24 },
 });

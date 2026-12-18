@@ -35,7 +35,7 @@ interface DadosValor extends Listas {
   sincronizar: () => Promise<void>;
   salvar: <K extends NomeColecao>(colecao: K, dados: Dados<K>, id?: string) => string;
   excluir: (colecao: NomeColecao, id: string) => void;
-  salvarCategoria: (nome: string, id?: string) => string | null;
+  salvarCategoria: (nome: string, id?: string, icone?: string | null) => string | null;
   excluirCategoria: (id: string) => void;
   salvarTransacao: (dados: DadosTransacao, id?: string) => void;
   excluirTransacao: (id: string) => void;
@@ -284,7 +284,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   );
 
   const salvarCategoria = useCallback(
-    (nome: string, id?: string): string | null => {
+    (nome: string, id?: string, icone: string | null = null): string | null => {
       const limpo = nome.trim();
       if (!limpo) return 'Informe o nome da categoria';
       const atual = estadoRef.current;
@@ -292,7 +292,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
         (c) => !c.excluido && c.id !== id && c.nome.toLowerCase() === limpo.toLowerCase(),
       );
       if (repetida) return 'Já existe uma categoria com esse nome';
-      salvar('categorias', { nome: limpo }, id);
+      salvar('categorias', { nome: limpo, icone }, id);
       return null;
     },
     [salvar],

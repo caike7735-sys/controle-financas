@@ -42,6 +42,7 @@ class Categoria(Sincronizavel, Base):
     __tablename__ = "categorias"
 
     nome: Mapped[str] = mapped_column(String(100))
+    icone: Mapped[str | None] = mapped_column(String(16), nullable=True)  # avatar (emoji)
 
 
 class Transacao(Sincronizavel, Base):

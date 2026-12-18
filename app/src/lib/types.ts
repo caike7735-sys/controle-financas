@@ -14,6 +14,7 @@ export interface Sessao {
 export interface Categoria {
   id: string;
   nome: string;
+  icone?: string | null; // avatar (emoji)
   excluido: boolean;
   modificado_em: string; // ISO UTC
 }

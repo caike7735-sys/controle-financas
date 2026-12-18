@@ -63,7 +63,7 @@ def sincronizar(
     if dados.categorias or dados.transacoes or dados.dividas or dados.assinaturas or dados.cofres or dados.movimentos_cofre:
         versao = nova_versao(db, usuario)
         for item in dados.categorias:
-            registro = _aplicar(db, models.Categoria, item, usuario.id, versao, ignorados, {"nome": item.nome})
+            registro = _aplicar(db, models.Categoria, item, usuario.id, versao, ignorados, {"nome": item.nome, "icone": item.icone})
             if registro is not None and registro.excluido:
                 desvincular_categoria(db, usuario.id, item.id, versao)
         for item in dados.transacoes:

@@ -73,6 +73,7 @@ class CategoriaSync(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     nome: Nome
+    icone: str | None = Field(default=None, max_length=16)
     excluido: bool = False
     modificado_em: DataHoraUtc
 

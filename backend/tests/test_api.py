@@ -312,3 +312,20 @@ def test_codigo_bloqueia_apos_erros(client, monkeypatch):
         client.post("/auth/redefinir-senha", json={**base, "codigo": errado})
     # Depois de 5 erros o código deixa de valer, mesmo o certo.
     assert client.post("/auth/redefinir-senha", json={**base, "codigo": codigo}).status_code == 400
+
+
+def test_sync_categoria_editar_avatar_e_excluir(client):
+    h = registrar(client)
+    cid = str(uuid.uuid4())
+    r = client.post("/sync", headers=h, json={"desde": 0, "categorias": [
+        {"id": cid, "nome": "Mercado", "icone": "🛒", "modificado_em": "2026-12-01T10:00:00Z"}]}).json()
+    assert r["categorias"][0]["icone"] == "🛒"
+    r = client.post("/sync", headers=h, json={"desde": 0, "categorias": [
+        {"id": cid, "nome": "Feira", "icone": None, "modificado_em": "2026-12-02T10:00:00Z"}]}).json()
+    assert r["categorias"][0]["nome"] == "Feira" and r["categorias"][0]["icone"] is None
+    r = client.post("/sync", headers=h, json={"desde": 0, "categorias": [
+        {"id": cid, "nome": "Feira", "icone": "x" * 17, "modificado_em": "2026-12-03T10:00:00Z"}]})
+    assert r.status_code == 422
+    r = client.post("/sync", headers=h, json={"desde": 0, "categorias": [
+        {"id": cid, "nome": "Feira", "excluido": True, "modificado_em": "2026-12-04T10:00:00Z"}]}).json()
+    assert r["categorias"][0]["excluido"] is True
