@@ -18,6 +18,8 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | <img src="docs/prints/fixos-receitas.png" width="230" alt="Gastos fixos: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
 | **Dívidas** | **Cofres** | **Esqueci a senha** |
 | <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | <img src="docs/prints/esqueci-senha.png" width="230" alt="Recuperação de senha"> |
+| **Categorias com avatar** | | |
+| <img src="docs/prints/categorias.png" width="230" alt="Categorias: avatares, editar e excluir"> | | |
 
 <sub>Dados fictícios de demonstração.</sub>
 
@@ -33,7 +35,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 - **Calendário** próprio para escolher datas.
 - **Dívidas:** quem te deve e a quem você deve, com saldo por pessoa.
 - **Cofres:** dinheiro guardado com meta e barra de progresso.
-- **Categorias** com cores acessíveis (paleta validada para daltonismo).
+- **Categorias** com **avatar** (emoji escolhido numa grade), botões de **editar** e **excluir** e cores acessíveis (paleta validada para daltonismo). O avatar aparece também na escolha da categoria ao lançar uma transação ou gasto fixo.
 - **Tema escuro e claro.**
 - **Offline-first:** tudo funciona sem internet e sincroniza quando a conexão volta.
 - **Esqueci a senha:** código de 6 dígitos enviado por e-mail.

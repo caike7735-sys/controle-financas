@@ -10,15 +10,15 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 ## Status atual (2026-12-16)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
-- **Último APK:** v11 (versionCode 11, commit 69902b8) na Release `v1.0.11`. Próximo build: versionCode 12.
+- **Último APK:** v12 (versionCode 12) na Release `v1.0.12`. Próximo build: versionCode 13.
 
 ## Arquitetura
 - **Backend** (`backend/`): Python 3.14 local / 3.13 na Vercel, FastAPI, SQLAlchemy 2, Alembic.
   - `app/`: `main` (migra ao iniciar: `_migrar`), `config`, `database` (Turso via `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`; sem eles, SQLite `financas.db`), `models`, `schemas`, `security` (JWT + Argon2), `limite` (limite de tentativas no banco), `email` (SMTP), `routers/{auth,sync}`.
   - Rotas: `/auth/registrar`, `/auth/login`, `/auth/me`, `/auth/esqueci-senha`, `/auth/redefinir-senha`, `POST /sync`, `/health`.
   - Sync: IDs UUID gerados no app, `modificado_em` (vence o mais recente), exclusão lógica, `versao` por usuário, `reset=true` = app recarrega tudo. Listas: categorias, transacoes, dividas, assinaturas, cofres, movimentos_cofre (listas novas opcionais → APK antigo continua funcionando).
-  - Migrações: `46a38fe7a11f` inicial · `c4c609b3ac8f` dívidas/assinaturas/cofres · `c8631997fa7d` tentativas · `d1f3a9b27c10` pago/parcelas · `e7b2c4d9f501` códigos de senha.
-  - Testes: `cd backend && .venv\Scripts\python -m pytest` (12).
+  - Migrações: `46a38fe7a11f` inicial · `c4c609b3ac8f` dívidas/assinaturas/cofres · `c8631997fa7d` tentativas · `d1f3a9b27c10` pago/parcelas · `e7b2c4d9f501` códigos de senha · `f3a1c7e9b2d4` avatar da categoria (`categorias.icone`).
+  - Testes: `cd backend && .venv\Scripts\python -m pytest` (13).
 - **App** (`app/`): Expo SDK 58, React Native 0.88, TypeScript, Expo Router (`src/app/`).
   - Abas: Início, Extrato, Dívidas, Cofres, Mais (Gastos fixos e Categorias são abas sem botão).
   - `contexts/DadosContext`: AsyncStorage (`dados:<usuarioId>`), fila de pendentes, sync ao abrir/voltar ao app, a cada 30 s, 0,8 s após alterações e ao reconectar (`expo-network` no APK, evento `online` na web). Token: SecureStore (Android) / localStorage (web).
@@ -30,6 +30,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - **Início:** saldo disponível = sobra dos meses anteriores + resultado do mês; botão "+" no cartão de saldo abre `/transacao` (receita/despesa do mês); botão flutuante "+" abre `/fixo` (novo gasto fixo); cartão Gastos fixos com rosca (só despesas fixas, uma fatia por conta), pagas/recebidas no mês.
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia.
 - **Gastos fixos** (`lib/assinaturas.ts`): abas Despesas/Receitas, cada uma com total/mês, quanto falta pagar/receber, "X de Y" e barra; caixinha paga/recebida (`pago_mes`); parcelados (`parcelas`, `parcela_inicio`); receita "Em partes" (2–4 fixos "Nome (nª parte)"). O app lança no extrato quando `proximo <= hoje`; ID da transação = UUID v5(assinatura, mês), sem duplicar entre aparelhos.
+- **Categorias:** avatar em emoji (`categorias.icone`, até 16 caracteres; `components/AvatarCategoria.tsx`: lista `AVATARES`, botão "Escolher avatar" que abre uma grade), botões Editar (nome + avatar) e Excluir (toque duplo para confirmar). Chips de categoria em transação e fixo mostram o emoji. SQLite local antigo: a coluna foi adicionada à mão (`create_all` não altera tabelas).
 - **Dívidas** (`lib/dividas.ts`): movimentos por pessoa, saldo por pessoa.
 - **Cofres** (`lib/cofres.ts`): guardar/retirar, meta opcional.
 - **Calendário** próprio (`components/CampoData.tsx`) em transação, dívida e fixo.
