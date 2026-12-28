@@ -1,5 +1,5 @@
 import { cores } from '@/components/ui';
-import { contasAtrasadas, encerrada } from './assinaturas';
+import { contaNoMes, contasAtrasadas, encerrada } from './assinaturas';
 import { paraCentavos } from './formato';
 import type { Assinatura, Categoria, Transacao } from './types';
 
@@ -30,6 +30,7 @@ export const prefixoMes = (ano: number, mes: number) => `${ano}-${String(mes + 1
 export function totaisDoMes(transacoes: Transacao[], prefixo: string, idsFixas: Set<string>) {
   let receitas = 0;
   let despesas = 0;
+  let recebidas = 0; // receitas fixas marcadas (já incluídas em `receitas`)
   let pagas = 0;
   let abertas = 0;
   let anterior = 0;
@@ -41,13 +42,15 @@ export function totaisDoMes(transacoes: Transacao[], prefixo: string, idsFixas: 
     if (mes === prefixo && aberta) abertas += paraCentavos(t.valor);
     if (mes < prefixo) anterior += aberta ? 0 : sinal * paraCentavos(t.valor);
     else if (mes === prefixo) {
-      if (sinal > 0) receitas += paraCentavos(t.valor);
-      else if (t.paga) pagas += paraCentavos(t.valor);
+      if (sinal > 0) {
+        receitas += paraCentavos(t.valor);
+        if (t.paga) recebidas += paraCentavos(t.valor);
+      } else if (t.paga) pagas += paraCentavos(t.valor);
       else despesas += paraCentavos(t.valor);
     }
   }
   const saldoMes = receitas - (despesas - abertas) - pagas;
-  return { receitas, despesas, anterior, saldoMes, saldo: anterior + saldoMes };
+  return { receitas, despesas, recebidas, pagas, anterior, saldoMes, saldo: anterior + saldoMes };
 }
 
 /** Aparece no extrato? Despesa fixa paga e receita fixa ainda não recebida ficam só em Gastos fixos. */
@@ -63,11 +66,26 @@ export function fixosEmAberto(
   let total = 0;
   for (const a of assinaturas) {
     const sinal = a.tipo === 'receita' ? 1 : -1;
-    if (fixoValendo(a, mes) && a.pago_mes !== mes) total += sinal * paraCentavos(a.valor);
+    if (fixoValendo(a, mes) && a.pago_mes !== mes && contaNoMes(a, mes, obter)) total += sinal * paraCentavos(a.valor);
     for (const { transacao } of contasAtrasadas(a, mes, obter))
       if (!transacao.paga) total += sinal * paraCentavos(transacao.valor);
   }
   return total;
+}
+
+/**
+ * Saldo do mês atual como aparece na tela: o que sobra das receitas depois do que foi pago. Se ficou negativo só
+ * porque uma receita fixa ainda não foi marcada como recebida, mostra zero; se nem ela cobre, mostra o negativo.
+ */
+export function saldoVisivel(
+  saldo: number,
+  assinaturas: Assinatura[],
+  mesAtual: string,
+  obter: (id: string) => Transacao | undefined,
+): number {
+  if (saldo >= 0) return saldo;
+  const receitas = assinaturas.filter((a) => a.tipo === 'receita');
+  return saldo + fixosEmAberto(receitas, mesAtual, obter) >= 0 ? 0 : saldo;
 }
 
 /** Uma conta fixa dentro de uma fatia do gráfico. */
@@ -99,13 +117,19 @@ export function temDetalhes(f: FatiaCategoria): boolean {
 const fixoValendo = (a: Assinatura, mes: string) => a.ativa && !a.excluido && !encerrada(a, mes);
 
 /**
- * Resumo dos gastos fixos do mês: totais, pagas e as fatias do gráfico (maiores primeiro).
+ * Resumo dos fixos: totais por mês, quantos contam neste mês (`contas`/`entradas`, ver `contaNoMes`), pagas e as fatias do gráfico (maiores primeiro).
  * Contas com categoria são agrupadas numa fatia com o nome da categoria (as descrições ficam em `itens`);
  * contas sem categoria continuam com uma fatia própria, com a descrição como nome.
  */
-export function resumoFixos(assinaturas: Assinatura[], mes: string, categorias: Categoria[] = []) {
+export function resumoFixos(
+  assinaturas: Assinatura[],
+  mes: string,
+  categorias: Categoria[],
+  obter: (id: string) => Transacao | undefined,
+) {
   const valendo = assinaturas.filter((a) => fixoValendo(a, mes));
   const contas = valendo.filter((a) => a.tipo === 'despesa');
+  const doMes = valendo.filter((a) => contaNoMes(a, mes, obter));
   const soma = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
   const porId = new Map(categorias.filter((c) => !c.excluido).map((c) => [c.id, c]));
 
@@ -133,9 +157,9 @@ export function resumoFixos(assinaturas: Assinatura[], mes: string, categorias: 
     despesas: soma(contas),
     receitas: soma(valendo.filter((a) => a.tipo === 'receita')),
     pagas: contas.filter((a) => a.pago_mes === mes).length,
-    entradas: valendo.filter((a) => a.tipo === 'receita').length,
+    entradas: doMes.filter((a) => a.tipo === 'receita').length,
     recebidas: valendo.filter((a) => a.tipo === 'receita' && a.pago_mes === mes).length,
-    contas: contas.length,
+    contas: doMes.filter((a) => a.tipo === 'despesa').length,
     fatias: fatias.filter((f) => f.centavos > 0),
   };
 }

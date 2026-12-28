@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
@@ -8,7 +8,15 @@ import { Cabecalho } from '@/components/Cabecalho';
 import { BarraProgresso, Carregando, Cartao, cores } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import { dataIso, formatarMoeda, isoParaBr, paraCentavos } from '@/lib/formato';
-import { type ContaAtrasada, contasAtrasadas, encerrada, mesCurto, numeroParcela, quitada } from '@/lib/assinaturas';
+import {
+  type ContaAtrasada,
+  contaNoMes,
+  contasAtrasadas,
+  encerrada,
+  mesCurto,
+  numeroParcela,
+  quitada,
+} from '@/lib/assinaturas';
 import type { Assinatura } from '@/lib/types';
 
 type Aba = 'despesa' | 'receita';
@@ -32,21 +40,23 @@ export default function Fixos() {
   const [aba, setAba] = useState<Aba>('despesa');
   const mesAtual = dataIso().slice(0, 7);
   const vale = (a: Assinatura) => a.ativa && !encerrada(a, mesAtual);
-  const ordenadas = useMemo(
-    () => assinaturas.filter((a) => a.tipo === aba).sort((a, b) => Number(vale(b)) - Number(vale(a)) || a.dia - b.dia),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [assinaturas, mesAtual, aba],
-  );
   const contas = assinaturas.filter((a) => vale(a) && a.tipo === 'despesa');
-  const pagas = contas.filter((a) => a.pago_mes === mesAtual).length;
+  // Só o que conta neste mês (o que começa no mês que vem fica na lista, mas fora das somas).
+  const noMes = (a: Assinatura) => contaNoMes(a, mesAtual, obterTransacao);
+  // Primeiro as deste mês (por dia), depois as que ainda vão começar e, no fim, as encerradas.
+  const ordem = (a: Assinatura) => (!vale(a) ? 2 : noMes(a) ? 0 : 1);
+  const ordenadas = assinaturas.filter((a) => a.tipo === aba).sort((a, b) => ordem(a) - ordem(b) || a.dia - b.dia);
+  const contasMes = contas.filter(noMes);
+  const pagas = contasMes.filter((a) => a.pago_mes === mesAtual).length;
   const entradas = assinaturas.filter((a) => vale(a) && a.tipo === 'receita');
-  const recebidas = entradas.filter((a) => a.pago_mes === mesAtual).length;
+  const entradasMes = entradas.filter(noMes);
+  const recebidas = entradasMes.filter((a) => a.pago_mes === mesAtual).length;
   // Quanto ainda falta cair este mês (receitas sem a caixinha "recebida" marcada).
   const somaCent = (lista: Assinatura[]) => lista.reduce((n, a) => n + paraCentavos(a.valor), 0);
-  const totalReceber = somaCent(entradas);
-  const faltaReceber = somaCent(entradas.filter((a) => a.pago_mes !== mesAtual));
-  const totalPagar = somaCent(contas);
-  const faltaPagar = somaCent(contas.filter((a) => a.pago_mes !== mesAtual));
+  const totalReceber = somaCent(entradasMes);
+  const faltaReceber = somaCent(entradasMes.filter((a) => a.pago_mes !== mesAtual));
+  const totalPagar = somaCent(contasMes);
+  const faltaPagar = somaCent(contasMes.filter((a) => a.pago_mes !== mesAtual));
   const ehDespesa = aba === 'despesa';
   // Contas de meses anteriores (as pagas neste mês continuam na lista, para dar para desmarcar).
   const atrasadas: Atrasada[] = assinaturas
@@ -93,7 +103,8 @@ export default function Fixos() {
                     falta={faltaPagar}
                     atrasado={totalAtrasado}
                     feitas={pagas}
-                    quantas={contas.length}
+                    quantas={contasMes.length}
+                    mensal={somaCent(contas)}
                     cor={cores.despesa}
                     textoFalta="Falta pagar este mês"
                     textoFeitas="pagas"
@@ -107,7 +118,8 @@ export default function Fixos() {
                     falta={faltaReceber}
                     atrasado={totalAtrasado}
                     feitas={recebidas}
-                    quantas={entradas.length}
+                    quantas={entradasMes.length}
+                    mensal={somaCent(entradas)}
                     cor={cores.receita}
                     textoFalta="Falta receber este mês"
                     textoFeitas="recebidas"
@@ -190,6 +202,8 @@ function Resumo(p: {
   falta: number;
   feitas: number;
   quantas: number;
+  /** Soma de todos os fixos ativos, mostrada quando nada conta neste mês (centavos). */
+  mensal: number;
   cor: string;
   textoFalta: string;
   textoFeitas: string;
@@ -205,7 +219,7 @@ function Resumo(p: {
       {p.quantas === 0 && atrasado === 0 ? (
         <>
           <Text style={s.rotulo}>{p.rotulo}</Text>
-          <Text style={[s.total, { color: p.cor }]}>{formatarMoeda(p.total)}</Text>
+          <Text style={[s.total, { color: p.cor }]}>{formatarMoeda(p.mensal)}</Text>
         </>
       ) : (
         <View
@@ -290,7 +304,7 @@ function ItemAtrasada({ conta }: { conta: Atrasada }) {
 }
 
 function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
-  const { salvar, categorias } = useDados();
+  const { salvar, categorias, obterTransacao } = useDados();
   const despesa = a.tipo === 'despesa';
   // Avatar: o do próprio fixo; se não tiver, o da categoria.
   const categoria = a.categoria_id ? categorias.find((c) => c.id === a.categoria_id) : undefined;
@@ -299,7 +313,9 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
   const valendo = a.ativa && !fim;
   const n = numeroParcela(a, a.proximo);
   // Despesa: "paga"; receita: "recebida" (útil para quem recebe o salário em partes).
-  const podePagar = valendo;
+  // Sem caixinha antes de começar: marcar agora descontaria neste mês e de novo no mês em que ela começa.
+  const comecou = contaNoMes(a, mesAtual, obterTransacao);
+  const podePagar = valendo && comecou;
   const paga = podePagar && a.pago_mes === mesAtual;
   const marcado = despesa ? 'Paga este mês' : 'Recebida este mês';
 
@@ -330,7 +346,9 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
                 ? `Última parcela (${a.parcelas}/${a.parcelas}) lançada`
                 : n !== null
                   ? `Parcela ${n} de ${a.parcelas} · ${isoParaBr(a.proximo)}`
-                  : `Todo dia ${a.dia}`}
+                  : comecou
+                    ? `Todo dia ${a.dia}`
+                    : `Começa em ${isoParaBr(a.proximo)}`}
         </Text>
         {paga && <Text style={s.paga}>{marcado}</Text>}
       </View>

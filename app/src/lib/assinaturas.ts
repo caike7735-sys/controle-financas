@@ -90,6 +90,16 @@ export function lancamentoDoMes(a: Assinatura, mes: string, agora: string): Tran
   return montarLancamento(a, data, agora);
 }
 
+/**
+ * O fixo conta no mês atual? Sim se vence nele, já foi lançado nele ou está com a caixinha marcada.
+ * Não conta o que só começa no mês seguinte (ex.: cadastrado depois do dia dele).
+ */
+export function contaNoMes(a: Assinatura, mesAtual: string, obter: (id: string) => Transacao | undefined): boolean {
+  if (contaPagaNoMes(a, mesAtual) || !jaLancada(a, mesAtual)) return true;
+  const t = obter(idLancamento(a, mesAtual));
+  return !!t && !t.excluido;
+}
+
 const MAX_MESES = 24; // segurança: no máximo 2 anos atrasados por vez
 
 /**

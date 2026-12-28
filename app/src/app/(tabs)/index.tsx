@@ -13,7 +13,15 @@ import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda } from '@/lib/formato';
-import { fixosEmAberto, noExtrato, resumoFixos, mapaCoresCategorias, prefixoMes, totaisDoMes } from '@/lib/resumos';
+import {
+  fixosEmAberto,
+  noExtrato,
+  resumoFixos,
+  mapaCoresCategorias,
+  prefixoMes,
+  saldoVisivel,
+  totaisDoMes,
+} from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
@@ -25,12 +33,16 @@ export default function Inicio() {
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
   const idsFixas = useMemo(() => idsContasFixas(assinaturas, dataIso().slice(0, 7)), [assinaturas]);
   const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas), [transacoes, prefixo, idsFixas]);
-  const fixos = useMemo(() => resumoFixos(assinaturas, prefixo, categorias), [assinaturas, prefixo, categorias]);
+  const fixos = useMemo(
+    () => resumoFixos(assinaturas, prefixo, categorias, obterTransacao),
+    [assinaturas, prefixo, categorias, obterTransacao],
+  );
   const mesAtual = prefixo === dataIso().slice(0, 7);
   const emAberto = useMemo(
     () => fixosEmAberto(assinaturas, prefixo, obterTransacao),
     [assinaturas, prefixo, obterTransacao],
   );
+  const saldo = mesAtual ? saldoVisivel(totais.saldo, assinaturas, prefixo, obterTransacao) : totais.saldo;
   const ultimas = useMemo(
     () =>
       transacoes
@@ -62,7 +74,7 @@ export default function Inicio() {
               </Pressable>
             </View>
             <Text style={s.rotuloDestaque}>Saldo disponível</Text>
-            <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
+            <Text style={s.saldo}>{formatarMoeda(saldo)}</Text>
             {totais.anterior !== 0 && (
               <View
                 style={s.sobra}
@@ -76,6 +88,18 @@ export default function Inicio() {
               <Total icone="arrow-up" rotulo="Receitas" valor={totais.receitas} filtro="receita" />
               <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} filtro="despesa" />
             </View>
+            {(totais.recebidas > 0 || totais.pagas > 0) && (
+              <View style={s.fixasFeitas}>
+                <View>
+                  <Text style={s.fixasFeitasTexto}>Receitas fixas recebidas</Text>
+                  <Text style={s.fixasFeitasValor}>{formatarMoeda(totais.recebidas)}</Text>
+                </View>
+                <View>
+                  <Text style={s.fixasFeitasTexto}>Despesas fixas pagas</Text>
+                  <Text style={s.fixasFeitasValor}>{formatarMoeda(totais.pagas)}</Text>
+                </View>
+              </View>
+            )}
           </CartaoDestaque>
 
           <Cartao>
@@ -223,8 +247,8 @@ const s = StyleSheet.create({
   },
   previstoTexto: { fontSize: 14, color: cores.textoSuave },
   previstoValor: { fontSize: 14, color: cores.texto, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  total: { flexDirection: 'row', alignItems: 'center' },
+  totais: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 10 },
+  total: { flexDirection: 'row', alignItems: 'flex-start' },
   totalIcone: {
     width: 36,
     height: 36,
@@ -234,6 +258,16 @@ const s = StyleSheet.create({
     marginRight: 8,
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
+  fixasFeitas: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.25)',
+  },
+  fixasFeitasTexto: { fontSize: 12, color: 'rgba(255,255,255,0.9)' },
+  fixasFeitasValor: { fontSize: 14, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   totalValor: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   tituloCartao: { fontSize: 17, fontWeight: '700', color: cores.texto },
   subtitulo: { fontSize: 12, color: cores.textoSuave, marginTop: 2, marginBottom: 8 },
