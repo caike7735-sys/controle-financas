@@ -7,10 +7,10 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - Login próprio por pessoa; ninguém vê os dados do outro.
 - **Offline-first**: dados no aparelho + sincronização com a API.
 
-## Status atual (2026-12-16)
+## Status atual (2026-12-28)
 - **API:** https://controle-financas-api.vercel.app · **PWA:** https://controle-financas-gules.vercel.app — Vercel, deploy automático a cada push no `main`. Banco: Turso.
 - **Repositório público** (MIT): github.com/caike7735-sys/controle-financas. CI no GitHub Actions: API (pytest) e App (tsc + lint).
-- **Último APK:** v13 (versionCode 13) na Release `v1.0.13`. Próximo build: versionCode 14.
+- **Último APK:** v14 (versionCode 14) na Release `v1.0.14`. Próximo build: versionCode 15.
 
 ## Arquitetura
 - **Backend** (`backend/`): Python 3.14 local / 3.13 na Vercel, FastAPI, SQLAlchemy 2, Alembic.
@@ -50,6 +50,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
 - APK: `cd app && npx eas-cli@latest build -p android --profile preview` (EAS `@caah988/controle-financas`; subir `android.versionCode` a cada versão; publicar também como Release no GitHub com o arquivo **`controle-financas.apk`** (sempre esse nome: o link fixo `/baixar/controle-financas.apk` do PWA redireciona para a última Release; ver `app/vercel.json`).
 
 ## Histórico de APKs
+- v14 (versionCode 14, commit ac09dfb): https://expo.dev/artifacts/eas/a5x8R9sQT5z3Rh654N_KeyKR4IYcw94s7uyDXJA0yC8.apk — Release `v1.0.14` (nova tela de abertura).
 - v13 (versionCode 13, commit d56c5b2): https://expo.dev/artifacts/eas/T3xArQQwklNEW9d97jvFeRnhpuAwryOB5-rFu7nDBbU.apk — Release `v1.0.13` (gráfico por categoria; avatar nos fixos; sem "Pausado"; 66 avatares). Falta testar no celular.
 - v12 (versionCode 12, commit 501f0b0): https://expo.dev/artifacts/eas/B8ocEBe-Y2urkjMiFfixudE6wvefmY3JZn8hoEJ-fns.apk — Release `v1.0.12` (avatar nas categorias; botões editar/excluir). Falta testar no celular.
 - v11 (versionCode 11, commit 69902b8): https://expo.dev/artifacts/eas/Eq76ZTq8p8IrtbjQALnR6x9gJYR50fizUtCYghbSE5w.apk — Release `v1.0.11` (botão + no cartão de saldo; botão flutuante abre gasto fixo). Instalado e testado no celular em 2026-12-16.
