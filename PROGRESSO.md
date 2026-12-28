@@ -15,7 +15,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 
 **Pendências**
 - Testar no iPhone se o flash branco da abertura sumiu.
-- Testar o APK v15 (gerado no EAS a partir do commit `c76fd39`) no celular e só depois criar a Release `v1.0.15`.
+- Testar o APK v15 no celular e só depois criar a Release `v1.0.15`.
 
 ## 2. Regras do app
 
@@ -32,11 +32,12 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 - Desmarcar a caixinha desfaz tudo. A caixinha fica em `pago_mes`; o lançamento, em `transacoes.paga`.
 - O que ficou em aberto passa para o mês seguinte (dia 1º, "atrasada de dez/2026") e soma com o novo. Vale a partir de 2026-12 (`INICIO_ATRASOS`).
 - **Saldo disponível** = sobra dos meses anteriores + resultado do mês. **Saldo previsto no fim do mês** = saldo depois de receber e pagar tudo.
-- Conta paga e receita não recebida não aparecem no Extrato, só em Gastos fixos. Apagar do Extrato uma receita recebida desmarca a caixinha.
+- Conta paga e receita não recebida não aparecem no Extrato, só em Contas e receitas fixas. Apagar do Extrato uma receita recebida desmarca a caixinha.
+- Conta paga antes de receber: o saldo mostra R$ 0,00 em vez de negativo (`saldoVisivel`) enquanto a receita fixa por receber cobrir a diferença; se não cobrir, mostra o negativo. Embaixo do cartão ficam "Receitas fixas recebidas" (já incluídas em Receitas) e "Despesas fixas pagas" (fora de Despesas).
+- Fixo que só vence no mês seguinte (cadastrado depois do dia dele) aparece como "Começa em…", sem caixinha, e fica fora da previsão, do "falta pagar" e do "X de Y" (`contaNoMes`).
 - Cada fixo gera um lançamento por mês, com ID = UUID v5(fixo, mês): não duplica entre aparelhos.
 - Parcelados: `parcelas` e `parcela_inicio`. Receita "Em partes": 2 a 4 fixos "Nome (nª parte)".
 - `ativa` (antigo "Pausado") continua no banco por causa dos APKs antigos; salvar um fixo pausado o reativa.
-
 - Na tela, a área se chama **Contas e receitas fixas** (no código: `fixos`/`assinaturas`); as regras ficam em "Como funciona?".
 - Na web o `hitSlop` não vale: área de toque pequena precisa de tamanho real (44×44).
 
@@ -103,6 +104,7 @@ Os arquivos ficam nas [Releases](https://github.com/caike7735-sys/controle-finan
 
 | Versão | Commit | Novidades |
 |---|---|---|
+| v15 | em teste | Caixinhas mexem no saldo, atrasadas passam de mês, saldo previsto, telas mais limpas |
 | v14 | `ac09dfb` | Nova tela de abertura (aprovada no Android) |
 | v13 | `d56c5b2` | Gráfico por categoria, avatar nos fixos, sem "Pausado", 66 avatares |
 | v12 | `501f0b0` | Avatar nas categorias, botões editar/excluir |

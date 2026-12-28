@@ -25,11 +25,12 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** no fim do mês (depois de receber e pagar tudo), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
+- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** no fim do mês (depois de receber e pagar tudo), receitas e despesas do mês, fixas já recebidas e pagas, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
 - **Contas e receitas fixas** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
   - caixinha para **marcar como paga/recebida**: a conta paga sai das despesas e é descontada do saldo; a receita recebida entra nas receitas e no saldo (desmarcar desfaz);
+  - conta que só começa no mês seguinte fica separada, fora das somas do mês;
   - o que ficou **sem pagar ou receber passa para o mês seguinte** e soma com o novo;
   - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última;
   - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios;
@@ -52,7 +53,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | **Banco** | Turso (libSQL) em produção, SQLite em desenvolvimento |
 | **Segurança** | JWT, senhas com Argon2, limite de tentativas de login, CORS restrito |
 | **Deploy** | Vercel (API serverless + PWA, só publica se os testes passarem), EAS Build (APK) |
-| **Testes** | pytest, TypeScript (CI no GitHub Actions) |
+| **Qualidade** | pytest, TypeScript, ESLint e Prettier; CI no GitHub Actions |
 
 ## 🏗️ Arquitetura
 
@@ -70,6 +71,16 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 - Os registros usam **UUID gerado no aparelho**, então podem ser criados offline.
 - A sincronização é **incremental** (contador de versão por usuário), com **exclusão lógica**.
 - Em conflito, vence a alteração mais recente.
+
+## 💡 Problemas resolvidos
+
+| Problema | Solução |
+|---|---|
+| Usar sem internet e em mais de um aparelho | Tudo é salvo primeiro no aparelho; uma fila guarda as alterações e envia quando a conexão volta |
+| Dois aparelhos lançarem a mesma conta do mês | ID determinístico (UUID v5 do mês + conta): os dois geram o mesmo registro, sem duplicar |
+| APK antigo apagar campos que não conhece | A API só altera os campos opcionais que o app enviou |
+| Publicar uma versão com erro | A Vercel só coloca a versão nova no ar depois que os testes do GitHub Actions passam |
+| Erros de arredondamento em dinheiro | As somas do app são feitas em centavos inteiros |
 
 ## 📁 Estrutura
 
