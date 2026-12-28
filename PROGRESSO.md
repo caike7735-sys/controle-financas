@@ -24,6 +24,7 @@ App de finanças pessoais em **React Native (Expo)**, um único código:
   - `contexts/DadosContext`: AsyncStorage (`dados:<usuarioId>`), fila de pendentes, sync ao abrir/voltar ao app, a cada 30 s, 0,8 s após alterações e ao reconectar (`expo-network` no APK, evento `online` na web). Token: SecureStore (Android) / localStorage (web).
   - `lib/config.ts`: `EXPO_PUBLIC_API_URL` (`app/.env`, hoje aponta para produção); build final = produção; dev sem .env = API local na porta 8000.
   - Tema escuro padrão (claro em Mais), cores em `components/ui.tsx`; gráficos em react-native-svg.
+  - Tela de abertura: mesmo visual nos dois (carteira em degradê, fundo `#0A0D24`) até a primeira tela ficar pronta (`lib/abertura.ts`). APK: plugin `expo-splash-screen` + `assets/splash-icon.png` (só muda com APK novo). PWA: `#abertura` no `public/index.html`; iPhone: `public/abertura/` (uma imagem por tamanho de tela).
   - PWA: `public/` (index.html, manifest, sw.js, ícones); `npm run build:web` = export + `scripts/gerar-sw.js` (cache offline versionado).
 
 ## Funcionalidades

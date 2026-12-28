@@ -4,13 +4,16 @@ import { StatusBar } from 'expo-status-bar';
 import { AreaSegura } from '@/components/AreaSegura';
 import { Carregando, cores, escuroAtivo } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { DadosProvider } from '@/contexts/DadosContext';
+import { DadosProvider, useDados } from '@/contexts/DadosContext';
+import { useLimiteAbertura } from '@/lib/abertura';
 
 // Telas empilhadas (formulários): no escuro, cabeçalho da cor do fundo; no claro, azul.
 const fundoCabecalho = escuroAtivo ? cores.barraNavegacao : cores.primaria;
 
 function Navegacao() {
   const { sessao, carregando } = useAuth();
+  const { pronto } = useDados();
+  useLimiteAbertura(!carregando && (!sessao || pronto));
   if (carregando) return <Carregando />;
 
   return (

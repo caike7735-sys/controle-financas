@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/contexts/AuthContext';
 import { StatusSync, useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
+import { useFimAbertura } from '@/lib/abertura';
 import { MESES } from '@/lib/formato';
 import { cores, Degrade } from './ui';
 
@@ -75,6 +76,8 @@ export function Cabecalho({
 }) {
   const insets = useSafeAreaInsets();
   const { sair } = useAuth();
+  const { pronto } = useDados();
+  useFimAbertura(pronto);
   const { ano, mes, mudarMes } = useMes();
   const [confirmarSaida, setConfirmarSaida] = useState(false);
 

@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RecuperarSenha } from '@/components/RecuperarSenha';
 import { Botao, Campo, CampoSenha, Cartao, cores, Degrade, MensagemErro } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFimAbertura } from '@/lib/abertura';
 import { acordarServidor, ErroApi } from '@/lib/api';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
+  useFimAbertura(true);
   const { entrar, cadastrar } = useAuth();
   const [modoCadastro, setModoCadastro] = useState(false);
   const [recuperando, setRecuperando] = useState(false);

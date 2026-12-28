@@ -13,6 +13,7 @@ const DIST = path.join(__dirname, '..', 'dist');
 const IGNORAR = new Set(['/sw.js', '/metadata.json', '/index.html']);
 // Das fontes de ícones, o app usa só a Ionicons.
 const FONTE_NAO_USADA = /\/Fonts\/(?!Ionicons)[^/]+\.ttf$/;
+// /abertura/: imagens que só o iOS usa ao abrir o app (uma por tamanho de tela); fora do cache offline.
 
 function listar(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -23,7 +24,7 @@ function listar(dir) {
 
 const arquivos = listar(DIST)
   .map((f) => '/' + path.relative(DIST, f).split(path.sep).join('/'))
-  .filter((f) => !IGNORAR.has(f) && !FONTE_NAO_USADA.test(f))
+  .filter((f) => !IGNORAR.has(f) && !f.startsWith('/abertura/') && !FONTE_NAO_USADA.test(f))
   .sort();
 
 const hash = crypto.createHash('sha256');
