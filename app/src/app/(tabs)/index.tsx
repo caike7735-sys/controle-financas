@@ -69,25 +69,7 @@ export default function Inicio() {
                 accessibilityLabel={`Veio do mês anterior: ${formatarMoeda(totais.anterior)}. Resultado deste mês: ${formatarMoeda(totais.saldoMes)}`}
               >
                 <Ionicons name="return-down-forward" size={14} color="rgba(255,255,255,0.9)" />
-                <Text style={s.sobraTexto}>
-                  {formatarMoeda(totais.anterior)} veio do mês anterior · este mês: {totais.saldoMes >= 0 ? '+' : ''}
-                  {formatarMoeda(totais.saldoMes)}
-                </Text>
-              </View>
-            )}
-            {totais.pagas > 0 && (
-              <View style={s.linhaFixos}>
-                <Text style={s.linhaFixosTexto}>Contas fixas pagas</Text>
-                <Text style={s.linhaFixosValor}>− {formatarMoeda(totais.pagas)}</Text>
-              </View>
-            )}
-            {mesAtual && fixos.contas > 0 && (
-              <View style={s.linhaFixos}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.linhaFixosTexto}>Saldo previsto</Text>
-                  <Text style={s.linhaFixosDica}>após receber e pagar tudo</Text>
-                </View>
-                <Text style={s.linhaFixosValor}>{formatarMoeda(totais.saldo + emAberto)}</Text>
+                <Text style={s.sobraTexto}>{formatarMoeda(totais.anterior)} veio do mês anterior</Text>
               </View>
             )}
             <View style={s.totais}>
@@ -107,35 +89,27 @@ export default function Inicio() {
               <View style={{ flex: 1 }}>
                 <Text style={s.fixosRotulo}>Despesas fixas/mês</Text>
                 <Text style={[s.fixosValor, { color: cores.despesa }]}>{formatarMoeda(fixos.despesas)}</Text>
+                {mesAtual && fixos.contas > 0 && (
+                  <Text style={s.fixosInfo}>
+                    {fixos.pagas} de {fixos.contas} pagas
+                  </Text>
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.fixosRotulo}>Receitas fixas/mês</Text>
                 <Text style={[s.fixosValor, { color: cores.receita }]}>{formatarMoeda(fixos.receitas)}</Text>
+                {mesAtual && fixos.entradas > 0 && (
+                  <Text style={s.fixosInfo}>
+                    {fixos.recebidas} de {fixos.entradas} recebidas
+                  </Text>
+                )}
               </View>
             </View>
-            {(fixos.receitas > 0 || fixos.despesas > 0) && (
-              <Text style={s.fixosInfo}>
-                Sobra após os fixos:{' '}
-                <Text style={{ color: fixos.receitas - fixos.despesas >= 0 ? cores.receita : cores.despesa }}>
-                  {formatarMoeda(fixos.receitas - fixos.despesas)}
-                </Text>
-              </Text>
-            )}
-            {mesAtual && fixos.contas > 0 && (
-              <Text style={s.fixosInfo}>
-                Pagas este mês:{' '}
-                <Text style={{ color: cores.receita }}>
-                  {fixos.pagas} de {fixos.contas}
-                </Text>
-              </Text>
-            )}
-            {mesAtual && fixos.entradas > 0 && (
-              <Text style={s.fixosInfo}>
-                Recebidas este mês:{' '}
-                <Text style={{ color: cores.receita }}>
-                  {fixos.recebidas} de {fixos.entradas}
-                </Text>
-              </Text>
+            {mesAtual && (fixos.contas > 0 || fixos.entradas > 0) && (
+              <View style={s.previsto}>
+                <Text style={s.previstoTexto}>Saldo previsto no fim do mês</Text>
+                <Text style={s.previstoValor}>{formatarMoeda(totais.saldo + emAberto)}</Text>
+              </View>
             )}
             {fixos.fatias.length ? (
               <>
@@ -143,7 +117,7 @@ export default function Inicio() {
                 <GraficoRosca key={`fixos-${prefixo}`} fatias={fixos.fatias} />
               </>
             ) : (
-              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Toque no + abaixo para cadastrar.</Text>
+              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Toque em “Novo fixo” para cadastrar.</Text>
             )}
           </Cartao>
 
@@ -164,9 +138,7 @@ export default function Inicio() {
                 />
               ))
             ) : (
-              <Text style={s.vazio}>
-                Nenhuma transação neste mês.{'\n'}Toque no + do cartão de saldo para adicionar.
-              </Text>
+              <Text style={s.vazio}>Nenhuma transação neste mês.{'\n'}Toque em “Lançar” para adicionar.</Text>
             )}
           </Cartao>
         </ScrollView>
@@ -241,10 +213,16 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   sobraTexto: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', fontVariant: ['tabular-nums'] },
-  linhaFixos: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  linhaFixosTexto: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-  linhaFixosDica: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
-  linhaFixosValor: { fontSize: 13, color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] },
+  previsto: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: cores.borda,
+  },
+  previstoTexto: { fontSize: 14, color: cores.textoSuave },
+  previstoValor: { fontSize: 14, color: cores.texto, fontWeight: '700', fontVariant: ['tabular-nums'] },
   totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   total: { flexDirection: 'row', alignItems: 'center' },
   totalIcone: {

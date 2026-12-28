@@ -47,7 +47,7 @@ export function totaisDoMes(transacoes: Transacao[], prefixo: string, idsFixas: 
     }
   }
   const saldoMes = receitas - (despesas - abertas) - pagas;
-  return { receitas, despesas, pagas, anterior, saldoMes, saldo: anterior + saldoMes };
+  return { receitas, despesas, anterior, saldoMes, saldo: anterior + saldoMes };
 }
 
 /** Aparece no extrato? Despesa fixa paga e receita fixa ainda não recebida ficam só em Gastos fixos. */

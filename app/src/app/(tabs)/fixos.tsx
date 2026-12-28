@@ -99,7 +99,6 @@ export default function Fixos() {
                     textoFeitas="pagas"
                     textoTudo="Tudo pago este mês"
                     textoJa="Já pago"
-                    dica="marque a caixinha de cada conta quando pagar"
                   />
                 ) : (
                   <Resumo
@@ -114,7 +113,6 @@ export default function Fixos() {
                     textoFeitas="recebidas"
                     textoTudo="Tudo recebido este mês"
                     textoJa="Já recebido"
-                    dica="marque a caixinha de cada receita quando o dinheiro cair"
                   />
                 )}
                 <ComoFunciona key={aba} itens={ehDespesa ? AJUDA_DESPESAS : AJUDA_RECEITAS} />
@@ -197,7 +195,6 @@ function Resumo(p: {
   textoFeitas: string;
   textoTudo: string;
   textoJa: string;
-  dica: string;
   /** Contas de meses anteriores ainda sem pagar (centavos). */
   atrasado?: number;
 }) {
@@ -205,11 +202,13 @@ function Resumo(p: {
   const falta = p.falta + atrasado;
   return (
     <View>
-      <Text style={s.rotulo}>{p.rotulo}</Text>
-      <Text style={[s.total, { color: p.cor }]}>{formatarMoeda(p.total)}</Text>
-      {(p.quantas > 0 || atrasado > 0) && (
+      {p.quantas === 0 && atrasado === 0 ? (
+        <>
+          <Text style={s.rotulo}>{p.rotulo}</Text>
+          <Text style={[s.total, { color: p.cor }]}>{formatarMoeda(p.total)}</Text>
+        </>
+      ) : (
         <View
-          style={s.falta}
           accessibilityLabel={
             falta > 0
               ? `${p.textoFalta}: ${formatarMoeda(falta)}. ${p.feitas} de ${p.quantas} ${p.textoFeitas}`
@@ -232,7 +231,7 @@ function Resumo(p: {
             <BarraProgresso fracao={p.total ? (p.total - p.falta) / (p.total + atrasado) : 0} />
           </View>
           <Text style={s.faltaSub}>
-            {p.textoJa}: {formatarMoeda(p.total - p.falta)} de {formatarMoeda(p.total)} · {p.dica}
+            {p.textoJa}: {formatarMoeda(p.total - p.falta)} de {formatarMoeda(p.total)}
           </Text>
         </View>
       )}
@@ -331,7 +330,7 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
                 ? `Última parcela (${a.parcelas}/${a.parcelas}) lançada`
                 : n !== null
                   ? `Parcela ${n} de ${a.parcelas} · ${isoParaBr(a.proximo)}`
-                  : `Todo dia ${a.dia} · próximo: ${isoParaBr(a.proximo)}`}
+                  : `Todo dia ${a.dia}`}
         </Text>
         {paga && <Text style={s.paga}>{marcado}</Text>}
       </View>
@@ -363,7 +362,6 @@ const s = StyleSheet.create({
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
   rotulo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600' },
   total: { fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
-  falta: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: cores.borda },
   faltaTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   faltaContagem: { fontSize: 12, color: cores.receita, fontWeight: '700' },
   faltaSub: { fontSize: 12, color: cores.textoSuave, marginTop: 6, lineHeight: 17 },

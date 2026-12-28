@@ -25,7 +25,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** (após receber e pagar tudo), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
+- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** no fim do mês (depois de receber e pagar tudo), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
 - **Contas e receitas fixas** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
