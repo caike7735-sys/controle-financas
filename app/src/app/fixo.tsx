@@ -118,7 +118,9 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: existente ? 'Editar gasto fixo' : 'Novo gasto fixo' }} />
+      <Stack.Screen
+        options={{ title: `${existente ? 'Editar' : 'Nova'} ${tipo === 'receita' ? 'receita' : 'despesa'} fixa` }}
+      />
       <ScrollView contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
         <View style={s.linha}>
           <Chip texto="Despesa" ativo={tipo === 'despesa'} onPress={() => setTipo('despesa')} cor={cores.despesa} />

@@ -21,7 +21,7 @@ export default function Mais() {
         <View style={s.grupo}>
           <Item
             icone="repeat"
-            titulo="Gastos fixos"
+            titulo="Contas e receitas fixas"
             sub={`${assinaturas.length} cadastrado(s) · lançados todo mês`}
             rota="/fixos"
           />

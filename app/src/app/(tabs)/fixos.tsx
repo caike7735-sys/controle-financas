@@ -13,6 +13,17 @@ import type { Assinatura } from '@/lib/types';
 
 type Aba = 'despesa' | 'receita';
 
+const AJUDA_DESPESAS = [
+  'No dia escolhido, a conta entra sozinha nas despesas do mês.',
+  'Marcou como paga: sai das despesas e é descontada do saldo. Desmarcou: volta.',
+  'Não pagou no mês: passa para o mês seguinte e soma com a nova.',
+];
+const AJUDA_RECEITAS = [
+  'Marcou como recebida: entra nas receitas do mês e no saldo, com a data do dia escolhido. Desmarcou: sai.',
+  'Não recebeu no mês: passa para o mês seguinte.',
+  'Ganho extra: use o botão “Lançar”, no Início.',
+];
+
 /** Conta de um mês anterior que não foi paga no próprio mês. */
 type Atrasada = ContaAtrasada & { fixo: Assinatura };
 
@@ -47,7 +58,7 @@ export default function Fixos() {
   return (
     <View style={s.tela}>
       <Cabecalho
-        titulo="Gastos fixos"
+        titulo="Contas e receitas fixas"
         aoVoltar={() => (router.canGoBack() ? router.back() : router.navigate('/mais'))}
       />
       {!pronto ? (
@@ -106,11 +117,7 @@ export default function Fixos() {
                     dica="marque a caixinha de cada receita quando o dinheiro cair"
                   />
                 )}
-                <Text style={s.explicacao}>
-                  {ehDespesa
-                    ? 'Assinaturas e contas: o app lança no extrato automaticamente todo mês, no dia escolhido. Ao marcar como paga, a conta sai das despesas do mês e o valor é descontado do saldo; ao desmarcar, os dois voltam. Conta não paga passa para o mês seguinte e soma com a nova.'
-                    : 'Salário e outras entradas: ao marcar como recebida, ela entra nas receitas do mês e no saldo, com a data do dia escolhido; ao desmarcar, sai. Não recebida passa para o mês seguinte. Ganhos extras: adicione no + do Início.'}
-                </Text>
+                <ComoFunciona key={aba} itens={ehDespesa ? AJUDA_DESPESAS : AJUDA_RECEITAS} />
               </Cartao>
               {atrasadas.length > 0 && (
                 <View>
@@ -137,6 +144,31 @@ export default function Fixos() {
         rota={{ pathname: '/fixo', params: { tipo: aba } }}
         rotulo={ehDespesa ? 'Nova despesa fixa' : 'Nova receita fixa'}
       />
+    </View>
+  );
+}
+
+/** Explicação das regras, fechada até a pessoa tocar. */
+function ComoFunciona({ itens }: { itens: string[] }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: aberto }}
+        onPress={() => setAberto(!aberto)}
+        style={({ pressed }) => [s.ajudaBotao, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Ionicons name="help-circle-outline" size={18} color={cores.primaria} />
+        <Text style={s.ajudaTitulo}>Como funciona?</Text>
+        <Ionicons name={aberto ? 'chevron-up' : 'chevron-down'} size={16} color={cores.primaria} />
+      </Pressable>
+      {aberto &&
+        itens.map((texto) => (
+          <Text key={texto} style={s.explicacao}>
+            • {texto}
+          </Text>
+        ))}
     </View>
   );
 }
@@ -246,12 +278,11 @@ function ItemAtrasada({ conta }: { conta: Atrasada }) {
         accessibilityState={{ checked: paga }}
         accessibilityLabel={`${paga ? 'Desmarcar' : 'Marcar'} como ${feita}: ${fixo.descricao} de ${mesCurto(mes)}`}
         onPress={alternarPago}
-        hitSlop={10}
         style={({ pressed }) => [s.check, { opacity: pressed ? 0.5 : 1 }]}
       >
         <Ionicons
           name={paga ? 'checkmark-circle' : 'ellipse-outline'}
-          size={22}
+          size={26}
           color={paga ? cores.receita : cores.textoSuave}
         />
       </Pressable>
@@ -313,12 +344,11 @@ function ItemFixo({ a, mesAtual }: { a: Assinatura; mesAtual: string }) {
           accessibilityState={{ checked: paga }}
           accessibilityLabel={`${paga ? 'Desmarcar' : 'Marcar'} como ${despesa ? 'paga' : 'recebida'}`}
           onPress={alternarPago}
-          hitSlop={10}
           style={({ pressed }) => [s.check, { opacity: pressed ? 0.5 : 1 }]}
         >
           <Ionicons
             name={paga ? 'checkmark-circle' : 'ellipse-outline'}
-            size={22}
+            size={26}
             color={paga ? cores.receita : cores.textoSuave}
           />
         </Pressable>
@@ -337,7 +367,9 @@ const s = StyleSheet.create({
   faltaTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   faltaContagem: { fontSize: 12, color: cores.receita, fontWeight: '700' },
   faltaSub: { fontSize: 12, color: cores.textoSuave, marginTop: 6, lineHeight: 17 },
-  explicacao: { fontSize: 12, color: cores.textoSuave, marginTop: 10, lineHeight: 17 },
+  explicacao: { fontSize: 13, color: cores.textoSuave, marginBottom: 6, lineHeight: 18 },
+  ajudaBotao: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, marginBottom: -8 },
+  ajudaTitulo: { fontSize: 13, color: cores.primaria, fontWeight: '700' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,6 +404,14 @@ const s = StyleSheet.create({
   atraso: { fontSize: 12, color: cores.despesa, fontWeight: '600', marginTop: 2 },
   atrasoResumo: { fontSize: 12, color: cores.despesa, fontWeight: '600', marginTop: 4 },
   secao: { fontSize: 13, color: cores.textoSuave, fontWeight: '700', marginTop: 4, marginBottom: 8 },
-  check: { marginLeft: 10 },
+  // 44×44 de toque (na web o hitSlop não vale); as margens negativas mantêm a altura do cartão.
+  check: {
+    width: 44,
+    height: 44,
+    marginVertical: -4,
+    marginRight: -8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginTop: 32, lineHeight: 22 },
 });

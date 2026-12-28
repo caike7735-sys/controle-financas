@@ -16,7 +16,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 **Pendências**
 - Testar no iPhone se o flash branco da abertura sumiu.
 - Testar o APK v15 no celular e só depois criar a Release `v1.0.15`.
-- Atualizar os prints do README (Início e Gastos fixos mudaram).
+- Atualizar os prints do README (Início e Contas e receitas fixas mudaram).
 
 ## 2. Regras do app
 
@@ -28,7 +28,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 | Conta fixa marcada como paga | – | sai | desconta |
 | Receita fixa ainda não recebida | não entra | – | não muda |
 | Receita fixa marcada como recebida | entra | – | soma |
-| Lançamento manual (botão +) | entra | entra | muda na hora |
+| Lançamento manual (botão Lançar) | entra | entra | muda na hora |
 
 - Desmarcar a caixinha desfaz tudo. A caixinha fica em `pago_mes`; o lançamento, em `transacoes.paga`.
 - O que ficou em aberto passa para o mês seguinte (dia 1º, "atrasada de dez/2026") e soma com o novo. Vale a partir de 2026-12 (`INICIO_ATRASOS`).
@@ -38,8 +38,11 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 - Parcelados: `parcelas` e `parcela_inicio`. Receita "Em partes": 2 a 4 fixos "Nome (nª parte)".
 - `ativa` (antigo "Pausado") continua no banco por causa dos APKs antigos; salvar um fixo pausado o reativa.
 
+- Na tela, a área se chama **Contas e receitas fixas** (no código: `fixos`/`assinaturas`); as regras ficam em "Como funciona?".
+- Na web o `hitSlop` não vale: área de toque pequena precisa de tamanho real (44×44).
+
 **Outras telas**
-- **Início:** "+" do cartão roxo cria uma transação; "+" flutuante cria um gasto fixo; rosca das despesas fixas por categoria.
+- **Início:** "Lançar" (cartão roxo) cria uma transação; "Novo fixo" (flutuante) cria uma conta ou receita fixa; rosca das despesas fixas por categoria.
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia.
 - **Dívidas** (`lib/dividas.ts`): saldo por pessoa. **Cofres** (`lib/cofres.ts`): guardar/retirar, meta opcional.
 - **Categorias:** avatar em emoji (`components/AvatarCategoria.tsx`), editar e excluir (toque duplo).

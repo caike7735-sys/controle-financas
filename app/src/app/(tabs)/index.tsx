@@ -57,7 +57,8 @@ export default function Inicio() {
                 hitSlop={8}
                 style={({ pressed }) => [s.botaoMes, { opacity: pressed ? 0.7 : 1 }]}
               >
-                <Ionicons name="add" size={24} color="#FFFFFF" />
+                <Ionicons name="add" size={22} color="#FFFFFF" />
+                <Text style={s.botaoMesTexto}>Lançar</Text>
               </Pressable>
             </View>
             <Text style={s.rotuloDestaque}>Saldo disponível</Text>
@@ -97,9 +98,9 @@ export default function Inicio() {
 
           <Cartao>
             <View style={s.linhaTitulo}>
-              <Text style={s.tituloCartao}>Gastos fixos</Text>
+              <Text style={s.tituloCartao}>Contas e receitas fixas</Text>
               <Pressable accessibilityRole="button" onPress={() => router.push('/fixos')} hitSlop={8}>
-                <Text style={s.link}>Ver fixos</Text>
+                <Text style={s.link}>Ver todas</Text>
               </Pressable>
             </View>
             <View style={s.fixosTotais}>
@@ -170,7 +171,7 @@ export default function Inicio() {
           </Cartao>
         </ScrollView>
       )}
-      <BotaoAdicionar rota="/fixo" rotulo="Novo gasto fixo" />
+      <BotaoAdicionar rota="/fixo" rotulo="Nova conta ou receita fixa" texto="Novo fixo" />
     </View>
   );
 }
@@ -212,10 +213,14 @@ const s = StyleSheet.create({
   conteudo: { paddingHorizontal: 14, paddingBottom: 96, maxWidth: 680, width: '100%', alignSelf: 'center' },
   ola: { fontSize: 15, color: 'rgba(255,255,255,0.9)' },
   linhaOla: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  botaoMesTexto: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   botaoMes: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    flexDirection: 'row',
+    gap: 2,
+    paddingLeft: 10,
+    paddingRight: 14,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.22)',

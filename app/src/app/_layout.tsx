@@ -34,7 +34,7 @@ function Navegacao() {
           <Stack.Screen name="divida" options={{ title: 'Dívida' }} />
           <Stack.Screen name="pessoa" options={{ title: 'Pessoa' }} />
           <Stack.Screen name="cofre" options={{ title: 'Cofre' }} />
-          <Stack.Screen name="fixo" options={{ title: 'Gasto fixo' }} />
+          <Stack.Screen name="fixo" options={{ title: 'Conta fixa' }} />
         </Stack.Protected>
         <Stack.Protected guard={!sessao}>
           <Stack.Screen name="login" options={{ headerShown: false }} />

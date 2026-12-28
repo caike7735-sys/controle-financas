@@ -11,10 +11,10 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## 📸 Telas
 
-| Início | Extrato | Gastos fixos — despesas |
+| Início | Extrato | Contas e receitas fixas — despesas |
 |:---:|:---:|:---:|
 | <img src="docs/prints/inicio.png" width="230" alt="Início: saldo e gastos fixos"> | <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/fixos-despesas.png" width="230" alt="Gastos fixos: despesas"> |
-| **Gastos fixos — receitas** | **Receita em partes** | **Calendário** |
+| **Contas e receitas fixas — receitas** | **Receita em partes** | **Calendário** |
 | <img src="docs/prints/fixos-receitas.png" width="230" alt="Gastos fixos: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
 | **Dívidas** | **Cofres** | **Esqueci a senha** |
 | <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | <img src="docs/prints/esqueci-senha.png" width="230" alt="Recuperação de senha"> |
@@ -27,7 +27,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 - **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** (após receber e pagar tudo), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
-- **Gastos fixos** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
+- **Contas e receitas fixas** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
   - caixinha para **marcar como paga/recebida**: a conta paga sai das despesas e é descontada do saldo; a receita recebida entra nas receitas e no saldo (desmarcar desfaz);
   - o que ficou **sem pagar ou receber passa para o mês seguinte** e soma com o novo;

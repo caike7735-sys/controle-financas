@@ -122,7 +122,7 @@ export function Cabecalho({
             </Pressable>
           </View>
         ) : (
-          <Text style={s.titulo}>{titulo}</Text>
+          <Text style={[s.titulo, (titulo?.length ?? 0) > 16 && s.tituloLongo]}>{titulo}</Text>
         )}
 
         <View style={[s.grupo, aoVoltar && { width: 80, justifyContent: 'flex-end' }]}>
@@ -152,6 +152,7 @@ const s = StyleSheet.create({
   mes: { flexDirection: 'row', alignItems: 'center' },
   botaoIcone: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   titulo: { color: '#FFFFFF', fontSize: 19, fontWeight: '700', minWidth: 110, textAlign: 'center' },
+  tituloLongo: { fontSize: 15 }, // cabe numa linha em celular estreito
   grupo: { flexDirection: 'row', alignItems: 'center' },
   ponto: {
     position: 'absolute',
