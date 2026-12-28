@@ -77,7 +77,7 @@ export function fixosEmAberto(
  * Saldo do mês atual como aparece na tela: o que sobra das receitas depois do que foi pago. Se ficou negativo só
  * porque uma receita fixa ainda não foi marcada como recebida, mostra zero; se nem ela cobre, mostra o negativo.
  */
-export function saldoVisivel(
+function saldoVisivel(
   saldo: number,
   assinaturas: Assinatura[],
   mesAtual: string,
@@ -86,6 +86,37 @@ export function saldoVisivel(
   if (saldo >= 0) return saldo;
   const receitas = assinaturas.filter((a) => a.tipo === 'receita');
   return saldo + fixosEmAberto(receitas, mesAtual, obter) >= 0 ? 0 : saldo;
+}
+
+/**
+ * `totaisDoMes` como aparece na tela (`saldoReal` guarda o saldo sem ajuste). O negativo escondido por `saldoVisivel`
+ * no mês atual também não passa para os meses seguintes: some quando a receita pendente é marcada como recebida.
+ */
+export function totaisVisiveis(
+  transacoes: Transacao[],
+  prefixo: string,
+  idsFixas: Set<string>,
+  assinaturas: Assinatura[],
+  mesAtual: string,
+  obter: (id: string) => Transacao | undefined,
+) {
+  const t = totaisDoMes(transacoes, prefixo, idsFixas);
+  const saldoReal = t.saldo;
+  if (prefixo < mesAtual) return { ...t, saldoReal };
+  if (prefixo > mesAtual) {
+    const atual = totaisDoMes(transacoes, mesAtual, idsFixas).saldo;
+    const falta = saldoVisivel(atual, assinaturas, mesAtual, obter) - atual;
+    return { ...t, anterior: t.anterior + falta, saldo: t.saldo + falta, saldoReal };
+  }
+  // Receitas de meses anteriores ainda não recebidas: se cobrem o negativo que veio de lá, ele não aparece.
+  let atrasadas = 0;
+  for (const a of assinaturas) {
+    if (a.tipo !== 'receita') continue;
+    for (const { transacao } of contasAtrasadas(a, mesAtual, obter))
+      if (!transacao.paga) atrasadas += paraCentavos(transacao.valor);
+  }
+  const anterior = t.anterior < 0 && t.anterior + atrasadas >= 0 ? 0 : t.anterior;
+  return { ...t, anterior, saldo: saldoVisivel(saldoReal, assinaturas, mesAtual, obter), saldoReal };
 }
 
 /** Uma conta fixa dentro de uma fatia do gráfico. */

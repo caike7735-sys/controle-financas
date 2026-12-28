@@ -10,7 +10,7 @@ import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda, MESES } from '@/lib/formato';
-import { mapaCoresCategorias, noExtrato, prefixoMes, saldoVisivel, totaisDoMes } from '@/lib/resumos';
+import { mapaCoresCategorias, noExtrato, prefixoMes, totaisVisiveis } from '@/lib/resumos';
 import type { Tipo, Transacao } from '@/lib/types';
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -37,10 +37,12 @@ export default function Extrato() {
 
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  const idsFixas = useMemo(() => idsContasFixas(assinaturas, dataIso().slice(0, 7)), [assinaturas]);
-  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas), [transacoes, prefixo, idsFixas]);
-  const saldo =
-    prefixo === dataIso().slice(0, 7) ? saldoVisivel(totais.saldo, assinaturas, prefixo, obterTransacao) : totais.saldo;
+  const hoje = dataIso().slice(0, 7);
+  const idsFixas = useMemo(() => idsContasFixas(assinaturas, hoje), [assinaturas, hoje]);
+  const totais = useMemo(
+    () => totaisVisiveis(transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao),
+    [transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao],
+  );
 
   const secoes = useMemo(() => {
     const doMes = transacoes
@@ -56,7 +58,7 @@ export default function Extrato() {
       ? `Receitas: ${formatarMoeda(totais.receitas)}`
       : filtro === 'despesa'
         ? `Despesas: ${formatarMoeda(totais.despesas)}`
-        : `Saldo: ${formatarMoeda(saldo)}`;
+        : `Saldo: ${formatarMoeda(totais.saldo)}`;
 
   return (
     <View style={s.tela}>

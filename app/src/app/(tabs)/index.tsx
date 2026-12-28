@@ -13,15 +13,7 @@ import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda } from '@/lib/formato';
-import {
-  fixosEmAberto,
-  noExtrato,
-  resumoFixos,
-  mapaCoresCategorias,
-  prefixoMes,
-  saldoVisivel,
-  totaisDoMes,
-} from '@/lib/resumos';
+import { fixosEmAberto, noExtrato, resumoFixos, mapaCoresCategorias, prefixoMes, totaisVisiveis } from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
@@ -31,18 +23,21 @@ export default function Inicio() {
 
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  const idsFixas = useMemo(() => idsContasFixas(assinaturas, dataIso().slice(0, 7)), [assinaturas]);
-  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas), [transacoes, prefixo, idsFixas]);
+  const hoje = dataIso().slice(0, 7);
+  const idsFixas = useMemo(() => idsContasFixas(assinaturas, hoje), [assinaturas, hoje]);
+  const totais = useMemo(
+    () => totaisVisiveis(transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao),
+    [transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao],
+  );
   const fixos = useMemo(
     () => resumoFixos(assinaturas, prefixo, categorias, obterTransacao),
     [assinaturas, prefixo, categorias, obterTransacao],
   );
-  const mesAtual = prefixo === dataIso().slice(0, 7);
+  const mesAtual = prefixo === hoje;
   const emAberto = useMemo(
     () => fixosEmAberto(assinaturas, prefixo, obterTransacao),
     [assinaturas, prefixo, obterTransacao],
   );
-  const saldo = mesAtual ? saldoVisivel(totais.saldo, assinaturas, prefixo, obterTransacao) : totais.saldo;
   const ultimas = useMemo(
     () =>
       transacoes
@@ -74,7 +69,7 @@ export default function Inicio() {
               </Pressable>
             </View>
             <Text style={s.rotuloDestaque}>Saldo disponível</Text>
-            <Text style={s.saldo}>{formatarMoeda(saldo)}</Text>
+            <Text style={s.saldo}>{formatarMoeda(totais.saldo)}</Text>
             {totais.anterior !== 0 && (
               <View
                 style={s.sobra}
@@ -132,7 +127,7 @@ export default function Inicio() {
             {mesAtual && (fixos.contas > 0 || fixos.entradas > 0) && (
               <View style={s.previsto}>
                 <Text style={s.previstoTexto}>Saldo previsto no fim do mês</Text>
-                <Text style={s.previstoValor}>{formatarMoeda(totais.saldo + emAberto)}</Text>
+                <Text style={s.previstoValor}>{formatarMoeda(totais.saldoReal + emAberto)}</Text>
               </View>
             )}
             {fixos.fatias.length ? (
