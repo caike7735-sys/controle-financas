@@ -350,3 +350,19 @@ def test_icone_de_fixo_e_apk_antigo_nao_apaga_avatar(client):
     r = client.post("/sync", headers=h, json={"desde": 0,
         "assinaturas": [{**fixo, "icone": None, "modificado_em": "2026-12-03T10:00:00Z"}]}).json()
     assert r["assinaturas"][0]["icone"] is None
+
+
+def test_transacao_paga_e_apk_antigo_nao_desmarca(client):
+    h = registrar(client)
+    t = {"id": str(uuid.uuid4()), "descricao": "Celular", "valor": "45.00", "tipo": "despesa", "data": "2026-12-27"}
+
+    def enviar(dia, **campos):
+        r = client.post("/sync", headers=h, json={"desde": 0, "transacoes": [
+            {**t, **campos, "modificado_em": f"2026-12-{dia:02d}T10:00:00Z"}]})
+        return r.json()["transacoes"][0]
+
+    assert enviar(1)["paga"] is False  # APK antigo cria sem o campo
+    assert enviar(2, paga=True)["paga"] is True
+    editada = enviar(3, descricao="Plano")  # APK antigo edita sem o campo: continua paga
+    assert editada["descricao"] == "Plano" and editada["paga"] is True
+    assert enviar(4, paga=False)["paga"] is False

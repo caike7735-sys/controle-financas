@@ -81,6 +81,7 @@ class CategoriaSync(BaseModel):
 class TransacaoSync(TransacaoBase):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
+    paga: bool = False
     excluido: bool = False
     modificado_em: DataHoraUtc
 

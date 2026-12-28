@@ -77,6 +77,8 @@ def sincronizar(
                 "data": item.data,
                 "categoria_id": _categoria_valida(db, usuario.id, item.categoria_id),
             }
+            if "paga" in item.model_fields_set:  # APK antigo não envia: mantém o salvo
+                campos["paga"] = item.paga
             _aplicar(db, models.Transacao, item, usuario.id, versao, ignorados, campos)
         for item in dados.dividas:
             campos = {

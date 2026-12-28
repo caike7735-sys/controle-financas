@@ -52,6 +52,8 @@ class Transacao(Sincronizavel, Base):
     valor: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     tipo: Mapped[str] = mapped_column(String(10), index=True)  # receita | despesa
     data: Mapped[date] = mapped_column(Date, index=True)
+    # Conta fixa já paga: o app tira das despesas do mês, mas continua descontando do saldo.
+    paga: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     categoria_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("categorias.id", ondelete="SET NULL"), nullable=True
     )
