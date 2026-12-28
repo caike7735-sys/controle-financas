@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="background-color: #0a0d24">
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <!-- Fundo escuro do próprio navegador antes de a página ser desenhada; volta a "light" no fim da abertura. -->
+    <meta name="color-scheme" content="dark" />
     <title>%WEB_TITLE%</title>
 
     <!-- PWA: instalação na tela inicial (Android/Chrome e iPhone/Safari) -->
@@ -186,6 +188,7 @@
         } catch (e) {}
         document.documentElement.style.backgroundColor = fundo;
         document.body.style.backgroundColor = fundo;
+        document.querySelector('meta[name="color-scheme"]').content = 'light';
         var el = document.getElementById('abertura');
         if (!el) return;
         el.classList.add('saindo');

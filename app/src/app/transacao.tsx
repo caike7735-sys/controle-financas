@@ -36,7 +36,14 @@ function Formulario({ existente }: { existente?: Transacao }) {
     if (centavos <= 0) return setErro('Informe um valor maior que zero');
     if (!descricao.trim()) return setErro('Informe uma descrição');
     salvarTransacao(
-      { tipo, valor: centavosParaValor(centavos), descricao: descricao.trim(), data, categoria_id: categoriaId },
+      {
+        tipo,
+        valor: centavosParaValor(centavos),
+        descricao: descricao.trim(),
+        data,
+        categoria_id: categoriaId,
+        paga: existente?.paga ?? false,
+      },
       existente?.id,
     );
     voltar();

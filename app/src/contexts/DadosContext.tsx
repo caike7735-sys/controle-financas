@@ -8,10 +8,19 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { AppState, Platform } from 'react-native';
 
 import { api, ErroApi } from '@/lib/api';
-import { lancamentosVencidos } from '@/lib/assinaturas';
+import {
+  contaPagaNoMes,
+  contasAtrasadas,
+  idLancamento,
+  INICIO_ATRASOS,
+  jaLancada,
+  lancamentoDoMes,
+  lancamentosVencidos,
+  passarParaOMes,
+} from '@/lib/assinaturas';
 import { agoraIso, dataIso } from '@/lib/formato';
 import { lerDados, salvarDados } from '@/lib/storage';
-import type { Categoria, Colecoes, NomeColecao, RespostaSync, Transacao } from '@/lib/types';
+import type { Assinatura, Categoria, Colecoes, NomeColecao, RespostaSync, Transacao } from '@/lib/types';
 import { useAuth } from './AuthContext';
 
 const COLECOES: NomeColecao[] = ['categorias', 'transacoes', 'dividas', 'assinaturas', 'cofres', 'movimentos_cofre'];
@@ -23,7 +32,7 @@ type Pendentes = Record<NomeColecao, string[]>;
 type Estado = Mapas & { usuarioId: string; versao: number; pendentes: Pendentes };
 
 /** Campos que a tela informa (o resto é preenchido aqui). */
-export type Dados<K extends NomeColecao> = Omit<Colecoes[K], 'id' | 'excluido' | 'modificado_em'>;
+type Dados<K extends NomeColecao> = Omit<Colecoes[K], 'id' | 'excluido' | 'modificado_em'>;
 type DadosTransacao = Dados<'transacoes'>;
 export type StatusSync = 'ok' | 'sincronizando' | 'offline' | 'erro';
 
@@ -98,18 +107,52 @@ function gravar<K extends NomeColecao>(e: Estado, col: K, registro: Colecoes[K])
   };
 }
 
-/** Lança no extrato os gastos/receitas fixos vencidos. Devolve o mesmo estado se não houver nada. */
+/** Garante o lançamento do mês com a caixinha marcada (despesa paga ou receita recebida). */
+function marcarPaga(e: Estado, a: Assinatura, mes: string, agora: string): Estado {
+  const t = e.transacoes[idLancamento(a, mes)] ?? lancamentoDoMes(a, mes, agora);
+  if (!t || (t.paga && !t.excluido)) return e;
+  return gravar(e, 'transacoes', { ...t, paga: true, excluido: false, modificado_em: agora });
+}
+
+/**
+ * Lança os gastos/receitas fixos vencidos, aplica as caixinhas marcadas (paga/recebida) e passa para o
+ * mês atual o que ficou em aberto nos meses anteriores.
+ * Devolve o mesmo estado se não houver nada.
+ */
 function lancarAssinaturas(e: Estado): Estado {
   const hoje = dataIso();
+  const mesAtual = hoje.slice(0, 7);
   const agora = agoraIso();
   let novo = e;
   for (const a of Object.values(e.assinaturas)) {
     const { transacoes, proximo } = lancamentosVencidos(a, hoje, agora);
-    if (proximo === a.proximo) continue;
-    for (const t of transacoes) if (!novo.transacoes[t.id]) novo = gravar(novo, 'transacoes', t);
-    novo = gravar(novo, 'assinaturas', { ...a, proximo, modificado_em: agora });
+    if (proximo !== a.proximo) {
+      for (const t of transacoes) {
+        // Excluído antes de vencer = caixinha marcada e desmarcada: a conta vence e entra normalmente.
+        const salvo = novo.transacoes[t.id];
+        if (!salvo || salvo.excluido) novo = gravar(novo, 'transacoes', t);
+      }
+      novo = gravar(novo, 'assinaturas', { ...a, proximo, modificado_em: agora });
+    }
+    if (a.excluido) continue;
+    const pago = a.pago_mes;
+    if (pago && pago >= INICIO_ATRASOS && pago <= mesAtual) novo = marcarPaga(novo, a, pago, agora);
+    for (const conta of contasAtrasadas(a, mesAtual, (id) => novo.transacoes[id])) {
+      const t = conta.transacao.paga ? null : passarParaOMes(conta, mesAtual);
+      if (t) novo = gravar(novo, 'transacoes', t);
+    }
   }
   return novo;
+}
+
+/** Caixinha desmarcada neste mês: o lançamento volta a ficar em aberto (ou some, se ainda não chegou o dia). */
+function reabrirConta(e: Estado, antes: Assinatura | undefined, depois: Assinatura): Estado {
+  const mes = dataIso().slice(0, 7);
+  if (!antes || !contaPagaNoMes(antes, mes) || contaPagaNoMes(depois, mes)) return e;
+  const agora = agoraIso();
+  const t = e.transacoes[idLancamento(depois, mes)] ?? lancamentoDoMes(depois, mes, agora);
+  if (!t) return e;
+  return gravar(e, 'transacoes', { ...t, paga: false, excluido: !jaLancada(depois, mes), modificado_em: agora });
 }
 
 export function DadosProvider({ children }: { children: ReactNode }) {
@@ -250,7 +293,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       alterar((e) => {
         const registro = { ...dados, id: novoId, excluido: false, modificado_em: agoraIso() } as unknown as Colecoes[K];
         const novo = gravar(e, col, registro);
-        return col === 'assinaturas' ? lancarAssinaturas(novo) : novo;
+        if (col !== 'assinaturas') return novo;
+        const [antes, depois] = [e.assinaturas[novoId], novo.assinaturas[novoId]];
+        return lancarAssinaturas(reabrirConta(novo, antes, depois));
       });
       return novoId;
     },
@@ -271,6 +316,13 @@ export function DadosProvider({ children }: { children: ReactNode }) {
               if (r.categoria_id === id)
                 novo = gravar(novo, c, { ...r, categoria_id: null, modificado_em: agora } as never);
             }
+          }
+        }
+        // Apagou do extrato uma receita fixa recebida: desmarca a caixinha (senão o app a lançaria de novo).
+        if (col === 'transacoes') {
+          for (const a of Object.values(novo.assinaturas)) {
+            if (!a.excluido && a.pago_mes && idLancamento(a, a.pago_mes) === id)
+              novo = gravar(novo, 'assinaturas', { ...a, pago_mes: null, modificado_em: agora });
           }
         }
         if (col === 'cofres') {

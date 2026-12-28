@@ -26,6 +26,7 @@ export interface Transacao {
   tipo: Tipo;
   data: string; // "AAAA-MM-DD"
   categoria_id: string | null;
+  paga?: boolean; // conta fixa já paga: fora das despesas do mês, mas descontada do saldo
   excluido: boolean;
   modificado_em: string; // ISO UTC
 }

@@ -25,11 +25,12 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
+- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** (após receber e pagar tudo), receitas e despesas do mês, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
 - **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
-- **Gastos fixos** em duas abas, **Despesas** e **Receitas**, lançados automaticamente todo mês:
+- **Gastos fixos** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
-  - caixinha para **marcar como paga/recebida** no mês;
+  - caixinha para **marcar como paga/recebida**: a conta paga sai das despesas e é descontada do saldo; a receita recebida entra nas receitas e no saldo (desmarcar desfaz);
+  - o que ficou **sem pagar ou receber passa para o mês seguinte** e soma com o novo;
   - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última;
   - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios;
   - **avatar** (emoji) ao lado da descrição; categoria opcional.
@@ -50,7 +51,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | **API** | Python, FastAPI, SQLAlchemy 2, Pydantic, Alembic |
 | **Banco** | Turso (libSQL) em produção, SQLite em desenvolvimento |
 | **Segurança** | JWT, senhas com Argon2, limite de tentativas de login, CORS restrito |
-| **Deploy** | Vercel (API serverless + PWA), EAS Build (APK) |
+| **Deploy** | Vercel (API serverless + PWA, só publica se os testes passarem), EAS Build (APK) |
 | **Testes** | pytest, TypeScript (CI no GitHub Actions) |
 
 ## 🏗️ Arquitetura

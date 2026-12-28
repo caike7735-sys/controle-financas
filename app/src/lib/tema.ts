@@ -6,7 +6,7 @@ import { reloadAppAsync } from 'expo';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type Tema = 'claro' | 'escuro';
+type Tema = 'claro' | 'escuro';
 
 const CHAVE = 'tema';
 const web = Platform.OS === 'web';

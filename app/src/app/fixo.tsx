@@ -201,7 +201,7 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
               onChange={setData}
               minimo={hoje}
               atalhos={false}
-              dica={`Lança no extrato todo dia ${diaNum}${diaNum > 28 ? ' (em meses curtos, no último dia)' : ''}`}
+              dica={`${tipo === 'receita' ? 'Cai' : 'Lança no extrato'} todo dia ${diaNum}${diaNum > 28 ? ' (em meses curtos, no último dia)' : ''}`}
             />
           </>
         )}

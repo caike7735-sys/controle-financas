@@ -1,6 +1,7 @@
 /** Gastos/receitas fixos: cálculo das datas e dos lançamentos automáticos. */
 import { uuid } from 'expo';
 
+import { MESES } from './formato';
 import type { Assinatura, Transacao } from './types';
 
 const doisDigitos = (n: number) => String(n).padStart(2, '0');
@@ -56,12 +57,116 @@ export function encerrada(a: Assinatura, mes: string): boolean {
   return somarMeses(a.parcela_inicio, a.parcelas - 1) < mes;
 }
 
+/** Id do lançamento de um fixo no mês "AAAA-MM": sempre o mesmo, em qualquer aparelho (UUID v5). */
+export const idLancamento = (a: Assinatura, mes: string) => uuid.v5(mes, a.id);
+
+/** Monta a transação do extrato para o fixo, na data informada. */
+function montarLancamento(a: Assinatura, data: string, agora: string): Transacao {
+  const n = numeroParcela(a, data);
+  return {
+    id: idLancamento(a, data.slice(0, 7)),
+    descricao: n !== null ? `${a.descricao} (${Math.max(n, 1)}/${a.parcelas})` : a.descricao,
+    valor: a.valor,
+    tipo: a.tipo,
+    data,
+    categoria_id: a.categoria_id,
+    excluido: false,
+    modificado_em: agora,
+  };
+}
+
+/** Caixinha marcada no mês: despesa paga (sai das despesas e desconta do saldo) ou receita recebida (entra nos dois). */
+export const contaPagaNoMes = (a: Assinatura, mes: string) => a.pago_mes === mes;
+
+/** O lançamento do mês já foi feito (a conta venceu)? */
+export const jaLancada = (a: Assinatura, mes: string) => a.proximo.slice(0, 7) > mes;
+
+/** Lançamento do fixo no mês "AAAA-MM"; null se não há parcela nesse mês. */
+export function lancamentoDoMes(a: Assinatura, mes: string, agora: string): Transacao | null {
+  const [ano, m] = mes.split('-').map(Number);
+  const data = dataNoMes(ano, m - 1, a.dia);
+  const n = numeroParcela(a, data);
+  if (n !== null && (n < 1 || n > a.parcelas!)) return null;
+  return montarLancamento(a, data, agora);
+}
+
 const MAX_MESES = 24; // segurança: no máximo 2 anos atrasados por vez
+
+/**
+ * Primeiro mês em que conta não paga passa para o mês seguinte. Antes dele a caixinha "paga" não mexia
+ * no extrato, então não dá para saber o que ficou sem pagar: esses lançamentos ficam como estão.
+ */
+export const INICIO_ATRASOS = '2026-12';
+
+/** "2026-12" → "dez/2026" */
+export function mesCurto(mes: string): string {
+  const [ano, m] = mes.split('-').map(Number);
+  return `${MESES[m - 1].slice(0, 3).toLowerCase()}/${ano}`;
+}
+
+/**
+ * Ids dos lançamentos das contas fixas até o mês atual. Os que não têm `paga` são contas em aberto:
+ * só mexem no saldo quando a caixinha é marcada (a despesa já aparece nas despesas; a receita, não).
+ */
+export function idsContasFixas(assinaturas: Assinatura[], mesAtual: string): Set<string> {
+  const ids = new Set<string>();
+  const limite = somarMeses(mesAtual, -MAX_MESES);
+  const inicio = limite > INICIO_ATRASOS ? limite : INICIO_ATRASOS;
+  for (const a of assinaturas) {
+    if (a.excluido) continue;
+    for (let mes = inicio; mes <= mesAtual; mes = somarMeses(mes, 1)) ids.add(idLancamento(a, mes));
+  }
+  return ids;
+}
+
+/** Lançamento de um mês anterior que não foi pago no próprio mês (`transacao.paga` = foi pago depois). */
+export interface ContaAtrasada {
+  /** Mês original da conta ("AAAA-MM"). */
+  mes: string;
+  transacao: Transacao;
+}
+
+/**
+ * Contas de meses anteriores deste fixo sem pagar, mais as que foram pagas com atraso neste mês (mais antigas
+ * primeiro). `obter` busca o lançamento pelo id.
+ */
+export function contasAtrasadas(
+  a: Assinatura,
+  mesAtual: string,
+  obter: (id: string) => Transacao | undefined,
+): ContaAtrasada[] {
+  if (a.excluido) return [];
+  const limite = somarMeses(mesAtual, -MAX_MESES);
+  const lista: ContaAtrasada[] = [];
+  for (let mes = limite > INICIO_ATRASOS ? limite : INICIO_ATRASOS; mes < mesAtual; mes = somarMeses(mes, 1)) {
+    const transacao = obter(idLancamento(a, mes));
+    if (!transacao || transacao.excluido) continue;
+    if (!transacao.paga || transacao.data.slice(0, 7) === mesAtual) lista.push({ mes, transacao });
+  }
+  return lista;
+}
+
+/**
+ * Passa a conta atrasada para o mês atual, somando com a conta deste mês. Muda só a data e a descrição (o id é o
+ * mesmo), então o saldo não desconta duas vezes. null se ela já está no mês atual.
+ * `modificado_em` avança só 1 ms: se outro aparelho marcou como paga, o pagamento é sempre mais recente e vence.
+ */
+export function passarParaOMes({ mes, transacao: t }: ContaAtrasada, mesAtual: string): Transacao | null {
+  if (t.data.slice(0, 7) >= mesAtual) return null;
+  const aviso = ` · atrasada de ${mesCurto(mes)}`;
+  return {
+    ...t,
+    descricao: t.descricao.endsWith(aviso) ? t.descricao : t.descricao.slice(0, 200 - aviso.length) + aviso,
+    data: `${mesAtual}-01`,
+    modificado_em: new Date(new Date(t.modificado_em).getTime() + 1).toISOString(),
+  };
+}
 
 /**
  * Lança as ocorrências vencidas (proximo <= hoje) de uma assinatura ativa.
  * O id de cada transação é fixo por assinatura+mês (UUID v5): dois aparelhos
  * lançando o mesmo mês geram o mesmo registro, sem duplicar.
+ * Conta paga antes de vencer já tem o lançamento (feito ao marcar a caixinha): só avança para o próximo.
  */
 export function lancamentosVencidos(
   a: Assinatura,
@@ -74,16 +179,7 @@ export function lancamentosVencidos(
   for (let i = 0; proximo <= hoje && i < MAX_MESES; i++) {
     const n = numeroParcela(a, proximo);
     if (n !== null && n > a.parcelas!) break; // última parcela já lançada
-    transacoes.push({
-      id: uuid.v5(proximo.slice(0, 7), a.id),
-      descricao: n !== null ? `${a.descricao} (${Math.max(n, 1)}/${a.parcelas})` : a.descricao,
-      valor: a.valor,
-      tipo: a.tipo,
-      data: proximo,
-      categoria_id: a.categoria_id,
-      excluido: false,
-      modificado_em: agora,
-    });
+    if (!contaPagaNoMes(a, proximo.slice(0, 7))) transacoes.push(montarLancamento(a, proximo, agora));
     proximo = mesSeguinte(proximo, a.dia);
   }
   return { transacoes, proximo };

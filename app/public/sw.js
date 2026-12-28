@@ -1,5 +1,6 @@
 /* Service worker do Controle de Finanças (PWA).
- * - Páginas: rede primeiro; sem internet, usa a última versão salva do app.
+ * - Páginas: versão salva primeiro (abre na hora, sem tela branca esperando a rede). Versão nova:
+ *   o navegador baixa o sw.js novo em segundo plano e ela aparece na abertura seguinte.
  * - Arquivos estáticos (JS com hash, fontes, ícones): cache primeiro.
  * - API (outro domínio): nunca passa pelo cache — os dados offline ficam no app.
  */
@@ -21,7 +22,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const nomes = await caches.keys();
-      await Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n)));
+      // Mantém também a versão anterior: o app que já está aberto ainda pode pedir arquivos dela.
+      const antigos = nomes.filter((n) => n !== CACHE);
+      await Promise.all(antigos.slice(0, -1).map((n) => caches.delete(n)));
       await self.clients.claim();
     })(),
   );
@@ -35,17 +38,10 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/baixar/')) return; // download do APK (redirecionamento): nunca passa pelo cache
 
   if (req.mode === 'navigate') {
-    // Rede primeiro (pega atualizações); offline -> app salvo.
     event.respondWith(
       (async () => {
-        try {
-          const resp = await fetch(req);
-          const cache = await caches.open(CACHE);
-          cache.put('/', resp.clone());
-          return resp;
-        } catch {
-          return (await caches.match('/')) || Response.error();
-        }
+        const cache = await caches.open(CACHE);
+        return (await cache.match('/')) || fetch(req);
       })(),
     );
     return;

@@ -11,27 +11,33 @@ import { Cartao, CartaoDestaque, Carregando, cores } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
+import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda } from '@/lib/formato';
-import { resumoFixos, mapaCoresCategorias, prefixoMes, totaisDoMes } from '@/lib/resumos';
+import { fixosEmAberto, noExtrato, resumoFixos, mapaCoresCategorias, prefixoMes, totaisDoMes } from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
-  const { pronto, transacoes, categorias, assinaturas } = useDados();
+  const { pronto, transacoes, categorias, assinaturas, obterTransacao } = useDados();
   const { ano, mes } = useMes();
   const prefixo = prefixoMes(ano, mes);
 
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  const totais = useMemo(() => totaisDoMes(transacoes, prefixo), [transacoes, prefixo]);
+  const idsFixas = useMemo(() => idsContasFixas(assinaturas, dataIso().slice(0, 7)), [assinaturas]);
+  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas), [transacoes, prefixo, idsFixas]);
   const fixos = useMemo(() => resumoFixos(assinaturas, prefixo, categorias), [assinaturas, prefixo, categorias]);
   const mesAtual = prefixo === dataIso().slice(0, 7);
+  const emAberto = useMemo(
+    () => fixosEmAberto(assinaturas, prefixo, obterTransacao),
+    [assinaturas, prefixo, obterTransacao],
+  );
   const ultimas = useMemo(
     () =>
       transacoes
-        .filter((t) => t.data.startsWith(prefixo))
+        .filter((t) => t.data.startsWith(prefixo) && noExtrato(t, idsFixas))
         .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em))
         .slice(0, 5),
-    [transacoes, prefixo],
+    [transacoes, prefixo, idsFixas],
   );
 
   return (
@@ -66,6 +72,21 @@ export default function Inicio() {
                   {formatarMoeda(totais.anterior)} veio do mês anterior · este mês: {totais.saldoMes >= 0 ? '+' : ''}
                   {formatarMoeda(totais.saldoMes)}
                 </Text>
+              </View>
+            )}
+            {totais.pagas > 0 && (
+              <View style={s.linhaFixos}>
+                <Text style={s.linhaFixosTexto}>Contas fixas pagas</Text>
+                <Text style={s.linhaFixosValor}>− {formatarMoeda(totais.pagas)}</Text>
+              </View>
+            )}
+            {mesAtual && fixos.contas > 0 && (
+              <View style={s.linhaFixos}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.linhaFixosTexto}>Saldo previsto</Text>
+                  <Text style={s.linhaFixosDica}>após receber e pagar tudo</Text>
+                </View>
+                <Text style={s.linhaFixosValor}>{formatarMoeda(totais.saldo + emAberto)}</Text>
               </View>
             )}
             <View style={s.totais}>
@@ -215,6 +236,10 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   sobraTexto: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', fontVariant: ['tabular-nums'] },
+  linhaFixos: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  linhaFixosTexto: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
+  linhaFixosDica: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
+  linhaFixosValor: { fontSize: 13, color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] },
   totais: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   total: { flexDirection: 'row', alignItems: 'center' },
   totalIcone: {

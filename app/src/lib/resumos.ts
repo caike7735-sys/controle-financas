@@ -1,5 +1,5 @@
 import { cores } from '@/components/ui';
-import { encerrada } from './assinaturas';
+import { contasAtrasadas, encerrada } from './assinaturas';
 import { paraCentavos } from './formato';
 import type { Assinatura, Categoria, Transacao } from './types';
 
@@ -23,21 +23,51 @@ export const prefixoMes = (ano: number, mes: number) => `${ano}-${String(mes + 1
 /**
  * Totais do mês + saldo que sobrou dos meses anteriores (`anterior`).
  * Receitas e despesas são só do mês; o saldo final (`saldo`) passa para o mês seguinte.
+ * Fixos (`idsFixas`, ver `idsContasFixas`) só mexem no saldo quando a caixinha é marcada:
+ * - despesa em aberto (`abertas`): fica nas despesas, sem descontar do saldo; paga (`pagas`): sai das despesas e desconta;
+ * - receita em aberto: não conta; recebida: entra nas receitas e no saldo.
  */
-export function totaisDoMes(transacoes: Transacao[], prefixo: string) {
+export function totaisDoMes(transacoes: Transacao[], prefixo: string, idsFixas: Set<string>) {
   let receitas = 0;
   let despesas = 0;
+  let pagas = 0;
+  let abertas = 0;
   let anterior = 0;
   for (const t of transacoes) {
     const sinal = t.tipo === 'receita' ? 1 : -1;
     const mes = t.data.slice(0, 7);
-    if (mes < prefixo) anterior += sinal * paraCentavos(t.valor);
+    const aberta = !t.paga && idsFixas.has(t.id);
+    if (aberta && sinal > 0) continue;
+    if (mes === prefixo && aberta) abertas += paraCentavos(t.valor);
+    if (mes < prefixo) anterior += aberta ? 0 : sinal * paraCentavos(t.valor);
     else if (mes === prefixo) {
       if (sinal > 0) receitas += paraCentavos(t.valor);
+      else if (t.paga) pagas += paraCentavos(t.valor);
       else despesas += paraCentavos(t.valor);
     }
   }
-  return { receitas, despesas, anterior, saldoMes: receitas - despesas, saldo: anterior + receitas - despesas };
+  const saldoMes = receitas - (despesas - abertas) - pagas;
+  return { receitas, despesas, pagas, anterior, saldoMes, saldo: anterior + saldoMes };
+}
+
+/** Aparece no extrato? Despesa fixa paga e receita fixa ainda não recebida ficam só em Gastos fixos. */
+export const noExtrato = (t: Transacao, idsFixas: Set<string>) =>
+  t.tipo === 'despesa' ? !t.paga : !!t.paga || !idsFixas.has(t.id);
+
+/** Quanto o saldo ainda vai mudar com os fixos em aberto (a receber − a pagar), contando os meses anteriores. */
+export function fixosEmAberto(
+  assinaturas: Assinatura[],
+  mes: string,
+  obter: (id: string) => Transacao | undefined,
+): number {
+  let total = 0;
+  for (const a of assinaturas) {
+    const sinal = a.tipo === 'receita' ? 1 : -1;
+    if (fixoValendo(a, mes) && a.pago_mes !== mes) total += sinal * paraCentavos(a.valor);
+    for (const { transacao } of contasAtrasadas(a, mes, obter))
+      if (!transacao.paga) total += sinal * paraCentavos(transacao.valor);
+  }
+  return total;
 }
 
 /** Uma conta fixa dentro de uma fatia do gráfico. */

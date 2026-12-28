@@ -8,8 +8,9 @@ import { ItemTransacao } from '@/components/ItemTransacao';
 import { Carregando, Chip, cores } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
-import { formatarMoeda, MESES } from '@/lib/formato';
-import { mapaCoresCategorias, prefixoMes, totaisDoMes } from '@/lib/resumos';
+import { idsContasFixas } from '@/lib/assinaturas';
+import { dataIso, formatarMoeda, MESES } from '@/lib/formato';
+import { mapaCoresCategorias, noExtrato, prefixoMes, totaisDoMes } from '@/lib/resumos';
 import type { Tipo, Transacao } from '@/lib/types';
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -21,7 +22,7 @@ function tituloDia(iso: string): string {
 }
 
 export default function Extrato() {
-  const { pronto, transacoes, categorias } = useDados();
+  const { pronto, transacoes, categorias, assinaturas } = useDados();
   const { ano, mes } = useMes();
   const params = useLocalSearchParams<{ filtro?: string }>();
   const filtroDoLink = params.filtro === 'receita' || params.filtro === 'despesa' ? params.filtro : null;
@@ -36,16 +37,17 @@ export default function Extrato() {
 
   const coresCat = useMemo(() => mapaCoresCategorias(categorias), [categorias]);
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
-  const totais = useMemo(() => totaisDoMes(transacoes, prefixo), [transacoes, prefixo]);
+  const idsFixas = useMemo(() => idsContasFixas(assinaturas, dataIso().slice(0, 7)), [assinaturas]);
+  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas), [transacoes, prefixo, idsFixas]);
 
   const secoes = useMemo(() => {
     const doMes = transacoes
-      .filter((t) => t.data.startsWith(prefixo) && (!filtro || t.tipo === filtro))
+      .filter((t) => t.data.startsWith(prefixo) && noExtrato(t, idsFixas) && (!filtro || t.tipo === filtro))
       .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em));
     const porDia = new Map<string, Transacao[]>();
     for (const t of doMes) porDia.set(t.data, [...(porDia.get(t.data) ?? []), t]);
     return [...porDia.entries()].map(([dia, data]) => ({ title: tituloDia(dia), data }));
-  }, [transacoes, prefixo, filtro]);
+  }, [transacoes, prefixo, filtro, idsFixas]);
 
   const resumo =
     filtro === 'receita'

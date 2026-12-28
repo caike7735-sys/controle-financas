@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 import { cores } from '@/components/ui';
 
 /** Avatares disponíveis para as categorias (emoji: leve, sincroniza como texto). */
-export const AVATARES = [
+const AVATARES = [
   // Casa e contas
   '🏠',
   '💡',
