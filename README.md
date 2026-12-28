@@ -13,9 +13,9 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 | Início | Extrato | Contas e receitas fixas — despesas |
 |:---:|:---:|:---:|
-| <img src="docs/prints/inicio.png" width="230" alt="Início: saldo e gastos fixos"> | <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/fixos-despesas.png" width="230" alt="Gastos fixos: despesas"> |
+| <img src="docs/prints/inicio.png" width="230" alt="Início: saldo e fixos do mês"> | <img src="docs/prints/extrato.png" width="230" alt="Extrato"> | <img src="docs/prints/fixos-despesas.png" width="230" alt="Contas e receitas fixas: despesas"> |
 | **Contas e receitas fixas — receitas** | **Receita em partes** | **Calendário** |
-| <img src="docs/prints/fixos-receitas.png" width="230" alt="Gastos fixos: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
+| <img src="docs/prints/fixos-receitas.png" width="230" alt="Contas e receitas fixas: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
 | **Dívidas** | **Cofres** | **Esqueci a senha** |
 | <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | <img src="docs/prints/esqueci-senha.png" width="230" alt="Recuperação de senha"> |
 | **Categorias com avatar** | | |

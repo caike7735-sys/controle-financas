@@ -15,8 +15,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 
 **Pendências**
 - Testar no iPhone se o flash branco da abertura sumiu.
-- Testar o APK v15 no celular e só depois criar a Release `v1.0.15`.
-- Atualizar os prints do README (Início e Contas e receitas fixas mudaram).
+- Testar o APK v15 (gerado no EAS a partir do commit `c76fd39`) no celular e só depois criar a Release `v1.0.15`.
 
 ## 2. Regras do app
 
@@ -32,7 +31,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 
 - Desmarcar a caixinha desfaz tudo. A caixinha fica em `pago_mes`; o lançamento, em `transacoes.paga`.
 - O que ficou em aberto passa para o mês seguinte (dia 1º, "atrasada de dez/2026") e soma com o novo. Vale a partir de 2026-12 (`INICIO_ATRASOS`).
-- **Saldo disponível** = sobra dos meses anteriores + resultado do mês. **Saldo previsto** = saldo depois de receber e pagar tudo.
+- **Saldo disponível** = sobra dos meses anteriores + resultado do mês. **Saldo previsto no fim do mês** = saldo depois de receber e pagar tudo.
 - Conta paga e receita não recebida não aparecem no Extrato, só em Gastos fixos. Apagar do Extrato uma receita recebida desmarca a caixinha.
 - Cada fixo gera um lançamento por mês, com ID = UUID v5(fixo, mês): não duplica entre aparelhos.
 - Parcelados: `parcelas` e `parcela_inicio`. Receita "Em partes": 2 a 4 fixos "Nome (nª parte)".
