@@ -10,12 +10,11 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 | PWA | https://controle-financas-gules.vercel.app |
 | API | https://controle-financas-api.vercel.app (banco Turso) |
 | Repositório | github.com/caike7735-sys/controle-financas (público, MIT) |
-| Última Release do APK | v14 (`v1.0.14`) |
+| Última Release do APK | v16 (`v1.0.16`) |
 | `versionCode` no código | 16 |
 
 **Pendências**
 - Testar no iPhone se o flash branco da abertura sumiu.
-- Testar o APK v16 no celular e só depois criar a Release `v1.0.16` (a v15 foi só de teste, sem Release).
 
 ## 2. Regras do app
 
@@ -104,7 +103,7 @@ Os arquivos ficam nas [Releases](https://github.com/caike7735-sys/controle-finan
 
 | Versão | Commit | Novidades |
 |---|---|---|
-| v16 | em teste | Caixinhas mexem no saldo, atrasadas passam de mês, saldo previsto, telas mais limpas |
+| v16 | `ea5d971` | Caixinhas mexem no saldo, atrasadas passam de mês, saldo previsto, telas mais limpas |
 | v14 | `ac09dfb` | Nova tela de abertura (aprovada no Android) |
 | v13 | `d56c5b2` | Gráfico por categoria, avatar nos fixos, sem "Pausado", 66 avatares |
 | v12 | `501f0b0` | Avatar nas categorias, botões editar/excluir |
