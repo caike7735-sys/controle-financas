@@ -25,13 +25,13 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 ## ✨ Funcionalidades
 
-- **Painel do mês:** saldo disponível (sobra dos meses anteriores + resultado do mês), **saldo previsto** no fim do mês (depois de receber e pagar tudo), receitas e despesas do mês, fixas já recebidas e pagas, gastos fixos com gráfico de rosca por **categoria** (toque numa categoria para ver as contas que a formam; conta sem categoria aparece com o próprio nome) e últimas transações.
-- **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas.
+- **Início:** saldo disponível, previsão de quanto **vai sobrar ou faltar** no fim do mês, receitas e despesas extras, quanto falta receber e pagar das fixas ("5/6 pagas") e gráfico de rosca por **categoria**, que alterna entre despesas e receitas (toque numa categoria para ver as contas dela).
+- **Virada do mês automática:** o saldo que sobrou, ou faltou, passa para o mês seguinte, e o que ficou **sem pagar ou receber** vai junto, marcado como atrasado.
+- **Extrato:** lançamentos agrupados por dia, com filtro de receitas e despesas e caixinha para marcar as despesas extras como pagas (só então descontam do saldo).
 - **Contas e receitas fixas** em duas abas, **Despesas** e **Receitas**, que se repetem todo mês:
   - cada aba mostra o total do mês, quanto **falta pagar/receber**, "X de Y" e barra de progresso;
-  - caixinha para **marcar como paga/recebida**: a conta paga sai das despesas e é descontada do saldo; a receita recebida entra nas receitas e no saldo (desmarcar desfaz);
+  - caixinha para **marcar como paga/recebida**: a conta paga é descontada do saldo; a receita recebida entra nele (desmarcar desfaz);
   - conta que só começa no mês seguinte fica separada, fora das somas do mês;
-  - o que ficou **sem pagar ou receber passa para o mês seguinte** e soma com o novo;
   - **controle de parcelas** ("Parcela 4 de 10"), que encerra sozinho após a última;
   - **receita em partes** (ex.: salário com adiantamento + restante), cada parte com dia e valor próprios;
   - **avatar** (emoji) ao lado da descrição; categoria opcional.
@@ -53,7 +53,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | **Banco** | Turso (libSQL) em produção, SQLite em desenvolvimento |
 | **Segurança** | JWT, senhas com Argon2, limite de tentativas de login, CORS restrito |
 | **Deploy** | Vercel (API serverless + PWA, só publica se os testes passarem), EAS Build (APK) |
-| **Qualidade** | pytest, TypeScript, ESLint e Prettier; CI no GitHub Actions |
+| **Qualidade** | testes da API (pytest) e das regras do app (Node), TypeScript, ESLint e Prettier; CI no GitHub Actions |
 
 ## 🏗️ Arquitetura
 
@@ -90,6 +90,7 @@ app/                  App React Native (Expo)
   src/components/     Componentes visuais e gráficos
   src/contexts/       Autenticação, dados offline/sync e mês selecionado
   src/lib/            Regras: parcelas, dívidas, cofres, formatação, API
+  tests/              Testes da virada do mês, do saldo e da sincronização
   public/             PWA: index.html, manifest e service worker
 backend/              API FastAPI
   app/routers/        auth (login, cadastro, senha) e sync (sincronização)
@@ -113,6 +114,7 @@ python -m venv .venv
 cd app
 npm install
 npx expo start                       # Expo Go (Android) ou "w" para web
+npm test                             # testes das regras do app
 npm run format                       # padroniza a formatação (Prettier)
 ```
 

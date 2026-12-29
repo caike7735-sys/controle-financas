@@ -42,7 +42,7 @@ function Formulario({ existente }: { existente?: Transacao }) {
         descricao: descricao.trim(),
         data,
         categoria_id: categoriaId,
-        paga: existente?.paga ?? false,
+        paga: existente?.tipo === tipo ? (existente.paga ?? false) : false,
       },
       existente?.id,
     );

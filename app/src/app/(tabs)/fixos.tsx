@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   contasAtrasadas,
   encerrada,
   mesCurto,
+  rotuloAtraso,
   numeroParcela,
   quitada,
 } from '@/lib/assinaturas';
@@ -22,8 +23,8 @@ import type { Assinatura } from '@/lib/types';
 type Aba = 'despesa' | 'receita';
 
 const AJUDA_DESPESAS = [
-  'No dia escolhido, a conta entra sozinha nas despesas do mês.',
-  'Marcou como paga: sai das despesas e é descontada do saldo. Desmarcou: volta.',
+  'A conta se repete todo mês, no dia escolhido.',
+  'Marcou como paga: é descontada do saldo. Desmarcou: o valor volta.',
   'Não pagou no mês: passa para o mês seguinte e soma com a nova.',
 ];
 const AJUDA_RECEITAS = [
@@ -37,7 +38,16 @@ type Atrasada = ContaAtrasada & { fixo: Assinatura };
 
 export default function Fixos() {
   const { pronto, assinaturas, obterTransacao } = useDados();
-  const [aba, setAba] = useState<Aba>('despesa');
+  const params = useLocalSearchParams<{ aba?: string; toque?: string }>();
+  const abaDoLink: Aba = params.aba === 'receita' ? 'receita' : 'despesa';
+  const [aba, setAba] = useState<Aba>(abaDoLink);
+  // Vindo do Início: abre na aba certa mesmo se a tela já estava aberta (ajuste durante a renderização, sem efeito).
+  const link = `${params.aba}|${params.toque}`;
+  const [linkAnterior, setLinkAnterior] = useState(link);
+  if (link !== linkAnterior) {
+    setLinkAnterior(link);
+    if (params.aba) setAba(abaDoLink);
+  }
   const mesAtual = dataIso().slice(0, 7);
   const vale = (a: Assinatura) => a.ativa && !encerrada(a, mesAtual);
   const contas = assinaturas.filter((a) => vale(a) && a.tipo === 'despesa');
@@ -280,7 +290,9 @@ function ItemAtrasada({ conta }: { conta: Atrasada }) {
           {fixo.descricao}
         </Text>
         <Text style={paga ? s.paga : s.atraso}>
-          {paga ? `${despesa ? 'Paga' : 'Recebida'} · era de ${mesCurto(mes)}` : `Atrasada de ${mesCurto(mes)}`}
+          {paga
+            ? `${despesa ? 'Paga' : 'Recebida'} · era de ${mesCurto(mes)}`
+            : rotuloAtraso(mes, dataIso().slice(0, 7))}
         </Text>
       </View>
       <Text style={[s.valor, { color: despesa ? cores.despesa : cores.receita }]}>

@@ -172,6 +172,37 @@ export function passarParaOMes({ mes, transacao: t }: ContaAtrasada, mesAtual: s
   };
 }
 
+const AVISO_ATRASO = / · atrasada de ([a-zç]{3})\/(\d{4})$/;
+
+/** Separa o aviso posto por `passarParaOMes`: "Luz · atrasada de dez/2026" → nome "Luz", mês "2026-12". */
+export function separarAtraso(descricao: string): { nome: string; mes: string | null } {
+  const achado = descricao.match(AVISO_ATRASO);
+  const m = achado ? MESES.findIndex((nome) => nome.slice(0, 3).toLowerCase() === achado[1]) : -1;
+  if (!achado || m < 0) return { nome: descricao, mes: null };
+  return { nome: descricao.slice(0, achado.index), mes: `${achado[2]}-${doisDigitos(m + 1)}` };
+}
+
+/** Rótulo da conta em aberto que veio de outro mês. */
+export const rotuloAtraso = (mes: string, mesAtual: string) =>
+  mes === somarMeses(mesAtual, -1) ? 'ATRASADA DO MÊS ANTERIOR' : `ATRASADA DE ${mesCurto(mes).toUpperCase()}`;
+
+/** Despesas extras de meses anteriores ainda sem pagar: passam para o mês atual, como as contas fixas. */
+export function avulsasAtrasadas(
+  transacoes: Transacao[],
+  assinaturas: Assinatura[],
+  mesAtual: string,
+): ContaAtrasada[] {
+  const abertas = transacoes.filter((t) => {
+    const mes = t.data.slice(0, 7);
+    return t.tipo === 'despesa' && !t.paga && !t.excluido && mes >= INICIO_ATRASOS && mes < mesAtual;
+  });
+  if (!abertas.length) return [];
+  const idsFixas = idsContasFixas(assinaturas, mesAtual);
+  return abertas
+    .filter((t) => !idsFixas.has(t.id))
+    .map((t) => ({ mes: separarAtraso(t.descricao).mes ?? t.data.slice(0, 7), transacao: t }));
+}
+
 /**
  * Lança as ocorrências vencidas (proximo <= hoje) de uma assinatura ativa.
  * O id de cada transação é fixo por assinatura+mês (UUID v5): dois aparelhos

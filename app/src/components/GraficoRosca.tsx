@@ -28,10 +28,10 @@ function porcentagem(parte: number, total: number): string {
 }
 
 /**
- * Rosca de despesas por categoria + legenda com % e valor.
+ * Rosca por categoria (`rotulo`: texto do centro com nada selecionado) + legenda com % e valor.
  * Toque numa categoria para destacá-la e ver as contas (descrições) que a formam.
  */
-export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
+export function GraficoRosca({ fatias, rotulo = 'Total' }: { fatias: FatiaCategoria[]; rotulo?: string }) {
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const total = fatias.reduce((s, f) => s + f.centavos, 0);
   const atual = fatias.find((f) => f.id === selecionada);
@@ -79,7 +79,7 @@ export function GraficoRosca({ fatias }: { fatias: FatiaCategoria[] }) {
         </Svg>
         <View style={s.centro} pointerEvents="none">
           <Text style={s.centroRotulo} numberOfLines={1}>
-            {atual ? atual.nome : 'Total'}
+            {atual ? atual.nome : rotulo}
           </Text>
           <Text style={s.centroValor}>{formatarMoeda(atual ? atual.centavos : total)}</Text>
         </View>

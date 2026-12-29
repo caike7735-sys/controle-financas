@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoAdicionar } from '@/components/BotaoAdicionar';
@@ -13,7 +13,16 @@ import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda } from '@/lib/formato';
-import { fixosEmAberto, noExtrato, resumoFixos, mapaCoresCategorias, prefixoMes, totaisVisiveis } from '@/lib/resumos';
+import type { Tipo } from '@/lib/types';
+import {
+  fixosDoMes,
+  noExtrato,
+  fatiasFixos,
+  mapaCoresCategorias,
+  prefixoMes,
+  totaisDoMes,
+  type SituacaoFixos,
+} from '@/lib/resumos';
 
 export default function Inicio() {
   const { sessao } = useAuth();
@@ -25,19 +34,18 @@ export default function Inicio() {
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
   const hoje = dataIso().slice(0, 7);
   const idsFixas = useMemo(() => idsContasFixas(assinaturas, hoje), [assinaturas, hoje]);
-  const totais = useMemo(
-    () => totaisVisiveis(transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao),
-    [transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao],
-  );
-  const fixos = useMemo(
-    () => resumoFixos(assinaturas, prefixo, categorias, obterTransacao),
-    [assinaturas, prefixo, categorias, obterTransacao],
+  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas, hoje), [transacoes, prefixo, idsFixas, hoje]);
+  const [lado, setLado] = useState<Tipo>('despesa'); // o que o gráfico mostra
+  const fatias = useMemo(
+    () => fatiasFixos(assinaturas, prefixo, categorias, lado),
+    [assinaturas, prefixo, categorias, lado],
   );
   const mesAtual = prefixo === hoje;
-  const emAberto = useMemo(
-    () => fixosEmAberto(assinaturas, prefixo, obterTransacao),
-    [assinaturas, prefixo, obterTransacao],
+  const situacao = useMemo(
+    () => fixosDoMes(assinaturas, prefixo, hoje, obterTransacao),
+    [assinaturas, prefixo, hoje, obterTransacao],
   );
+  const previsto = totais.saldo + situacao.receber.falta - situacao.pagar.falta - totais.avulsasAbertas;
   const ultimas = useMemo(
     () =>
       transacoes
@@ -79,22 +87,27 @@ export default function Inicio() {
                 <Text style={s.sobraTexto}>{formatarMoeda(totais.anterior)} veio do mês anterior</Text>
               </View>
             )}
-            <View style={s.totais}>
-              <Total icone="arrow-up" rotulo="Receitas" valor={totais.receitas} filtro="receita" />
-              <Total icone="arrow-down" rotulo="Despesas" valor={totais.despesas} filtro="despesa" />
-            </View>
-            {(totais.recebidas > 0 || totais.pagas > 0) && (
-              <View style={s.fixasFeitas}>
-                <View>
-                  <Text style={s.fixasFeitasTexto}>Receitas fixas recebidas</Text>
-                  <Text style={s.fixasFeitasValor}>{formatarMoeda(totais.recebidas)}</Text>
-                </View>
-                <View>
-                  <Text style={s.fixasFeitasTexto}>Despesas fixas pagas</Text>
-                  <Text style={s.fixasFeitasValor}>{formatarMoeda(totais.pagas)}</Text>
-                </View>
-              </View>
+            {mesAtual && (
+              <Text style={s.aviso}>
+                {totais.saldo < 0 && situacao.receber.falta > 0 ? 'Você pagou antes de receber. ' : ''}
+                {previsto < 0 ? 'Vai faltar ' : 'Vai sobrar '}
+                <Text style={s.avisoValor}>{formatarMoeda(Math.abs(previsto))}</Text> no fim do mês.
+              </Text>
             )}
+            <View style={s.totais}>
+              <Total
+                icone="arrow-up"
+                rotulo="Receitas extras"
+                valor={totais.receitas - totais.recebidas}
+                onPress={() => abrirExtrato('receita')}
+              />
+              <Total
+                icone="arrow-down"
+                rotulo="Despesas extras"
+                valor={totais.avulsasAbertas}
+                onPress={() => abrirExtrato('despesa')}
+              />
+            </View>
           </CartaoDestaque>
 
           <Cartao>
@@ -104,39 +117,28 @@ export default function Inicio() {
                 <Text style={s.link}>Ver todas</Text>
               </Pressable>
             </View>
-            <View style={s.fixosTotais}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.fixosRotulo}>Despesas fixas/mês</Text>
-                <Text style={[s.fixosValor, { color: cores.despesa }]}>{formatarMoeda(fixos.despesas)}</Text>
-                {mesAtual && fixos.contas > 0 && (
-                  <Text style={s.fixosInfo}>
-                    {fixos.pagas} de {fixos.contas} pagas
-                  </Text>
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.fixosRotulo}>Receitas fixas/mês</Text>
-                <Text style={[s.fixosValor, { color: cores.receita }]}>{formatarMoeda(fixos.receitas)}</Text>
-                {mesAtual && fixos.entradas > 0 && (
-                  <Text style={s.fixosInfo}>
-                    {fixos.recebidas} de {fixos.entradas} recebidas
-                  </Text>
-                )}
-              </View>
-            </View>
-            {mesAtual && (fixos.contas > 0 || fixos.entradas > 0) && (
-              <View style={s.previsto}>
-                <Text style={s.previstoTexto}>Saldo previsto no fim do mês</Text>
-                <Text style={s.previstoValor}>{formatarMoeda(totais.saldoReal + emAberto)}</Text>
+            {prefixo >= hoje && (
+              <View style={s.situacao}>
+                <Situacao
+                  titulo="A receber"
+                  situacao={situacao.receber}
+                  receita
+                  onPress={() => abrirFixos('receita')}
+                />
+                <Situacao titulo="A pagar" situacao={situacao.pagar} onPress={() => abrirFixos('despesa')} />
               </View>
             )}
-            {fixos.fatias.length ? (
-              <>
-                <Text style={[s.subtitulo, { marginTop: 10 }]}>Onde vai o dinheiro das contas fixas</Text>
-                <GraficoRosca key={`fixos-${prefixo}`} fatias={fixos.fatias} />
-              </>
+            <View style={s.lados} accessibilityRole="tablist">
+              <Lado texto="Despesas" ativo={lado === 'despesa'} onPress={() => setLado('despesa')} />
+              <Lado texto="Receitas" ativo={lado === 'receita'} onPress={() => setLado('receita')} />
+            </View>
+            {fatias.length ? (
+              <GraficoRosca key={`${lado}-${prefixo}`} fatias={fatias} rotulo="Todo mês" />
             ) : (
-              <Text style={s.vazio}>Nenhuma conta fixa neste mês.{'\n'}Toque em “Novo fixo” para cadastrar.</Text>
+              <Text style={s.vazio}>
+                {lado === 'despesa' ? 'Nenhuma conta fixa' : 'Nenhuma receita fixa'} neste mês.{'\n'}Toque em “Novo
+                fixo” para cadastrar.
+              </Text>
             )}
           </Cartao>
 
@@ -167,33 +169,85 @@ export default function Inicio() {
   );
 }
 
-/** Receitas/despesas sobre o cartão em degradê; toque abre o extrato já filtrado. */
+type Filtro = 'receita' | 'despesa';
+
+// `toque` muda sempre: a tela de destino aplica o filtro de novo mesmo se já estava aberta.
+const abrirExtrato = (filtro: Filtro) =>
+  router.navigate({ pathname: '/extrato', params: { filtro, toque: String(Date.now()) } });
+const abrirFixos = (aba: 'receita' | 'despesa') =>
+  router.push({ pathname: '/fixos', params: { aba, toque: String(Date.now()) } });
+
+/** O que já entrou ou foi pago, sobre o cartão em degradê. */
 function Total({
   icone,
   rotulo,
   valor,
-  filtro,
+  onPress,
 }: {
   icone: 'arrow-up' | 'arrow-down';
   rotulo: string;
   valor: number;
-  filtro: 'receita' | 'despesa';
+  onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver ${rotulo.toLowerCase()} no extrato`}
-      onPress={() => router.navigate({ pathname: '/extrato', params: { filtro } })}
-      hitSlop={8}
+      accessibilityLabel={`${rotulo}: ${formatarMoeda(valor)}`}
+      onPress={onPress}
       style={({ pressed }) => [s.total, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={s.totalIcone}>
-        <Ionicons name={icone} size={18} color="#FFFFFF" />
+      <View style={s.totalTopo}>
+        <Ionicons name={icone} size={14} color="#FFFFFF" />
+        <Text style={s.totalRotulo}>{rotulo}</Text>
       </View>
-      <View>
-        <Text style={s.rotuloDestaque}>{rotulo}</Text>
-        <Text style={s.totalValor}>{formatarMoeda(valor)}</Text>
+      <Text style={s.totalValor}>{formatarMoeda(valor)}</Text>
+    </Pressable>
+  );
+}
+
+/** Quanto falta receber ou pagar dos fixos no mês e quantos já foram marcados; o toque leva para onde se marca. */
+function Situacao({
+  titulo,
+  situacao: { falta, feitas, quantas },
+  receita,
+  onPress,
+}: {
+  titulo: string;
+  situacao: SituacaoFixos;
+  receita?: boolean;
+  onPress: () => void;
+}) {
+  const feito = receita ? 'recebidas' : 'pagas';
+  const cor = !falta ? cores.textoSuave : receita ? cores.receita : cores.despesa;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${titulo}: ${formatarMoeda(falta)}. ${feitas} de ${quantas} ${feito}`}
+      onPress={onPress}
+      style={({ pressed }) => [s.situacaoItem, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <View style={s.situacaoTopo}>
+        <Text style={s.situacaoTitulo}>{titulo}</Text>
+        <Ionicons name="chevron-forward" size={14} color={cores.textoSuave} />
       </View>
+      <Text style={[s.situacaoValor, { color: cor }]}>{formatarMoeda(falta)}</Text>
+      <Text style={s.situacaoContagem}>
+        {feitas}/{quantas} {feito}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Botão que escolhe o que o gráfico mostra. */
+function Lado({ texto, ativo, onPress }: { texto: string; ativo: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      style={[s.lado, ativo && { backgroundColor: cores.cartao }]}
+    >
+      <Text style={[s.ladoTexto, ativo && { color: cores.texto }]}>{texto}</Text>
     </Pressable>
   );
 }
@@ -232,45 +286,30 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   sobraTexto: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', fontVariant: ['tabular-nums'] },
-  previsto: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: cores.borda,
+  aviso: { fontSize: 13, lineHeight: 18, color: '#FFFFFF', marginTop: 4 },
+  avisoValor: { fontWeight: '800', fontVariant: ['tabular-nums'] },
+  situacao: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  situacaoItem: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: cores.fundo },
+  situacaoTopo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  situacaoTitulo: { fontSize: 13, fontWeight: '600', color: cores.texto },
+  situacaoValor: { fontSize: 17, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  situacaoContagem: { fontSize: 12, color: cores.textoSuave, marginTop: 2, fontVariant: ['tabular-nums'] },
+  lados: { flexDirection: 'row', marginTop: 14, padding: 3, borderRadius: 12, backgroundColor: cores.fundo },
+  lado: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  ladoTexto: { fontSize: 14, fontWeight: '600', color: cores.textoSuave },
+  totais: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  total: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.14)',
   },
-  previstoTexto: { fontSize: 14, color: cores.textoSuave },
-  previstoValor: { fontSize: 14, color: cores.texto, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  totais: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 10 },
-  total: { flexDirection: 'row', alignItems: 'flex-start' },
-  totalIcone: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  fixasFeitas: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.25)',
-  },
-  fixasFeitasTexto: { fontSize: 12, color: 'rgba(255,255,255,0.9)' },
-  fixasFeitasValor: { fontSize: 14, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
-  totalValor: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  totalTopo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  totalRotulo: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
+  totalValor: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', marginTop: 4, fontVariant: ['tabular-nums'] },
   tituloCartao: { fontSize: 17, fontWeight: '700', color: cores.texto },
-  subtitulo: { fontSize: 12, color: cores.textoSuave, marginTop: 2, marginBottom: 8 },
   linhaTitulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   link: { color: cores.primaria, fontSize: 14, fontWeight: '600' },
-  fixosTotais: { flexDirection: 'row', marginTop: 4 },
-  fixosRotulo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600' },
-  fixosValor: { fontSize: 20, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
-  fixosInfo: { fontSize: 13, color: cores.textoSuave, fontWeight: '600', marginTop: 10 },
   vazio: { textAlign: 'center', color: cores.textoSuave, marginVertical: 20, lineHeight: 20 },
 });

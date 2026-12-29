@@ -10,7 +10,7 @@ import { useDados } from '@/contexts/DadosContext';
 import { useMes } from '@/contexts/MesContext';
 import { idsContasFixas } from '@/lib/assinaturas';
 import { dataIso, formatarMoeda, MESES } from '@/lib/formato';
-import { mapaCoresCategorias, noExtrato, prefixoMes, totaisVisiveis } from '@/lib/resumos';
+import { mapaCoresCategorias, despesaEmAberto, noExtrato, prefixoMes, totaisDoMes } from '@/lib/resumos';
 import type { Tipo, Transacao } from '@/lib/types';
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -22,15 +22,17 @@ function tituloDia(iso: string): string {
 }
 
 export default function Extrato() {
-  const { pronto, transacoes, categorias, assinaturas, obterTransacao } = useDados();
+  const { pronto, transacoes, categorias, assinaturas, salvarTransacao } = useDados();
   const { ano, mes } = useMes();
-  const params = useLocalSearchParams<{ filtro?: string }>();
+  const params = useLocalSearchParams<{ filtro?: string; toque?: string }>();
   const filtroDoLink = params.filtro === 'receita' || params.filtro === 'despesa' ? params.filtro : null;
   const [filtro, setFiltro] = useState<Tipo | null>(filtroDoLink);
-  // Vindo do cartão de saldo (Receitas/Despesas): abre já filtrado (ajuste durante a renderização, sem efeito).
-  const [linkAnterior, setLinkAnterior] = useState(params.filtro);
-  if (params.filtro !== linkAnterior) {
-    setLinkAnterior(params.filtro);
+  // Vindo do Início (Receitas extras, Despesas extras): abre já filtrado (ajuste durante a renderização, sem efeito).
+  // `toque` muda a cada toque no cartão: filtra de novo mesmo se o filtro foi trocado aqui.
+  const link = `${params.filtro}|${params.toque}`;
+  const [linkAnterior, setLinkAnterior] = useState(link);
+  if (link !== linkAnterior) {
+    setLinkAnterior(link);
     if (filtroDoLink) setFiltro(filtroDoLink);
   }
   const prefixo = prefixoMes(ano, mes);
@@ -39,25 +41,35 @@ export default function Extrato() {
   const nomes = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c.nome])), [categorias]);
   const hoje = dataIso().slice(0, 7);
   const idsFixas = useMemo(() => idsContasFixas(assinaturas, hoje), [assinaturas, hoje]);
-  const totais = useMemo(
-    () => totaisVisiveis(transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao),
-    [transacoes, prefixo, idsFixas, assinaturas, hoje, obterTransacao],
-  );
+  const totais = useMemo(() => totaisDoMes(transacoes, prefixo, idsFixas, hoje), [transacoes, prefixo, idsFixas, hoje]);
 
   const secoes = useMemo(() => {
     const doMes = transacoes
       .filter((t) => t.data.startsWith(prefixo) && noExtrato(t, idsFixas) && (!filtro || t.tipo === filtro))
+      // Filtro Despesas: só as extras (lançadas fora dos fixos).
+      .filter((t) => filtro !== 'despesa' || !idsFixas.has(t.id))
       .sort((a, b) => b.data.localeCompare(a.data) || b.modificado_em.localeCompare(a.modificado_em));
     const porDia = new Map<string, Transacao[]>();
-    for (const t of doMes) porDia.set(t.data, [...(porDia.get(t.data) ?? []), t]);
-    return [...porDia.entries()].map(([dia, data]) => ({ title: tituloDia(dia), data }));
+    const fixasPagas = doMes.filter((t) => t.tipo === 'despesa' && t.paga && idsFixas.has(t.id));
+    for (const t of doMes) if (!fixasPagas.includes(t)) porDia.set(t.data, [...(porDia.get(t.data) ?? []), t]);
+    const dias = [...porDia.entries()].map(([dia, data]) => ({ title: tituloDia(dia), data }));
+    return fixasPagas.length ? [...dias, { title: 'Contas fixas pagas neste mês', data: fixasPagas }] : dias;
   }, [transacoes, prefixo, filtro, idsFixas]);
+
+  /** Caixinha só nas despesas extras; a das contas fixas fica em Contas e receitas fixas. */
+  function aoAlternar(t: Transacao) {
+    if (idsFixas.has(t.id) || !(despesaEmAberto(t) || (t.tipo === 'despesa' && t.paga))) return undefined;
+    return () => {
+      const { id, excluido, modificado_em, ...dados } = t;
+      salvarTransacao({ ...dados, paga: !t.paga }, id);
+    };
+  }
 
   const resumo =
     filtro === 'receita'
-      ? `Receitas: ${formatarMoeda(totais.receitas)}`
+      ? `Extras: ${formatarMoeda(totais.receitas - totais.recebidas)} · Fixas: ${formatarMoeda(totais.recebidas)}`
       : filtro === 'despesa'
-        ? `Despesas: ${formatarMoeda(totais.despesas)}`
+        ? `Não pagas: ${formatarMoeda(totais.despesas)} · Pagas: ${formatarMoeda(totais.pagasAvulsas)}`
         : `Saldo: ${formatarMoeda(totais.saldo)}`;
 
   return (
@@ -97,12 +109,19 @@ export default function Extrato() {
             <View style={s.itemFundo}>
               <ItemTransacao
                 t={item}
+                aoAlternarPaga={aoAlternar(item)}
                 nomeCategoria={item.categoria_id ? nomes[item.categoria_id] : undefined}
                 corCategoria={item.categoria_id ? coresCat[item.categoria_id] : undefined}
               />
             </View>
           )}
-          ListEmptyComponent={<Text style={s.vazio}>Nenhuma transação encontrada neste mês.</Text>}
+          ListEmptyComponent={
+            <Text style={s.vazio}>
+              {filtro === 'despesa'
+                ? 'Nenhuma despesa extra neste mês.\nToque em + para lançar.'
+                : 'Nenhuma transação encontrada neste mês.'}
+            </Text>
+          }
         />
       )}
       <BotaoAdicionar />

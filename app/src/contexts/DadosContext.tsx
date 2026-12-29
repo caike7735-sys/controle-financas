@@ -8,31 +8,27 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { AppState, Platform } from 'react-native';
 
 import { api, ErroApi } from '@/lib/api';
+import { idLancamento } from '@/lib/assinaturas';
 import {
-  contaPagaNoMes,
-  contasAtrasadas,
-  idLancamento,
-  INICIO_ATRASOS,
-  jaLancada,
-  lancamentoDoMes,
-  lancamentosVencidos,
-  passarParaOMes,
-} from '@/lib/assinaturas';
-import { agoraIso, dataIso } from '@/lib/formato';
+  aplicarSync,
+  COLECOES,
+  type Dados,
+  type Estado,
+  gravar,
+  lancarAssinaturas,
+  type Listas,
+  type MapaGenerico,
+  normalizar,
+  porColecao,
+  type Registro,
+  salvarRegistro,
+  vazio,
+} from '@/lib/estado';
+import { agoraIso } from '@/lib/formato';
 import { lerDados, salvarDados } from '@/lib/storage';
-import type { Assinatura, Categoria, Colecoes, NomeColecao, RespostaSync, Transacao } from '@/lib/types';
+import type { Categoria, Colecoes, NomeColecao, RespostaSync, Transacao } from '@/lib/types';
 import { useAuth } from './AuthContext';
 
-const COLECOES: NomeColecao[] = ['categorias', 'transacoes', 'dividas', 'assinaturas', 'cofres', 'movimentos_cofre'];
-
-type Mapas = { [K in NomeColecao]: Record<string, Colecoes[K]> };
-type Listas = { [K in NomeColecao]: Colecoes[K][] };
-type Pendentes = Record<NomeColecao, string[]>;
-
-type Estado = Mapas & { usuarioId: string; versao: number; pendentes: Pendentes };
-
-/** Campos que a tela informa (o resto é preenchido aqui). */
-type Dados<K extends NomeColecao> = Omit<Colecoes[K], 'id' | 'excluido' | 'modificado_em'>;
 type DadosTransacao = Dados<'transacoes'>;
 export type StatusSync = 'ok' | 'sincronizando' | 'offline' | 'erro';
 
@@ -52,108 +48,6 @@ interface DadosValor extends Listas {
 
 const DadosContext = createContext<DadosValor | null>(null);
 const INTERVALO_SYNC_MS = 30000;
-
-const porColecao = <T,>(fn: () => T) => Object.fromEntries(COLECOES.map((c) => [c, fn()])) as Record<NomeColecao, T>;
-
-const vazio = (usuarioId: string): Estado => ({
-  usuarioId,
-  versao: 0,
-  ...(porColecao(() => ({})) as Mapas),
-  pendentes: porColecao(() => [] as string[]),
-});
-
-/** Completa dados salvos por versões antigas do app (só categorias/transações). */
-function normalizar(d: Estado): Estado {
-  const base = vazio(d.usuarioId);
-  return { ...base, ...d, pendentes: { ...base.pendentes, ...d.pendentes } };
-}
-
-const comPendente = (lista: string[], id: string) => (lista.includes(id) ? lista : [...lista, id]);
-
-type Registro = { id: string; excluido: boolean; modificado_em: string };
-type MapaGenerico = Record<string, Registro>;
-
-function aplicarSync(e: Estado, r: RespostaSync, enviados: Partial<Record<NomeColecao, Registro[]>>): Estado {
-  const novo = { ...e, versao: r.versao, pendentes: { ...e.pendentes } } as Estado;
-  for (const col of COLECOES) {
-    const atual = e[col] as MapaGenerico;
-    const env = enviados[col] ?? [];
-    // Sai da fila o que foi enviado e não mudou desde então.
-    const pend = new Set(
-      e.pendentes[col].filter((id) => !env.some((s) => s.id === id && s.modificado_em === atual[id]?.modificado_em)),
-    );
-    const mapa: MapaGenerico = r.reset
-      ? Object.fromEntries(Object.entries(atual).filter(([id]) => pend.has(id)))
-      : { ...atual };
-    for (const reg of (r[col] ?? []) as Registro[]) {
-      if (pend.has(reg.id)) continue; // alterado localmente durante o envio: mantém o local
-      if (reg.excluido) delete mapa[reg.id];
-      else mapa[reg.id] = reg;
-    }
-    // Remove do aparelho exclusões já confirmadas pelo servidor.
-    for (const [id, reg] of Object.entries(mapa)) if (reg.excluido && !pend.has(id)) delete mapa[id];
-    (novo as unknown as Record<NomeColecao, MapaGenerico>)[col] = mapa;
-    novo.pendentes[col] = [...pend];
-  }
-  return novo;
-}
-
-/** Marca o registro como alterado (vai para a fila de sincronização). */
-function gravar<K extends NomeColecao>(e: Estado, col: K, registro: Colecoes[K]): Estado {
-  return {
-    ...e,
-    [col]: { ...e[col], [registro.id]: registro },
-    pendentes: { ...e.pendentes, [col]: comPendente(e.pendentes[col], registro.id) },
-  };
-}
-
-/** Garante o lançamento do mês com a caixinha marcada (despesa paga ou receita recebida). */
-function marcarPaga(e: Estado, a: Assinatura, mes: string, agora: string): Estado {
-  const t = e.transacoes[idLancamento(a, mes)] ?? lancamentoDoMes(a, mes, agora);
-  if (!t || (t.paga && !t.excluido)) return e;
-  return gravar(e, 'transacoes', { ...t, paga: true, excluido: false, modificado_em: agora });
-}
-
-/**
- * Lança os gastos/receitas fixos vencidos, aplica as caixinhas marcadas (paga/recebida) e passa para o
- * mês atual o que ficou em aberto nos meses anteriores.
- * Devolve o mesmo estado se não houver nada.
- */
-function lancarAssinaturas(e: Estado): Estado {
-  const hoje = dataIso();
-  const mesAtual = hoje.slice(0, 7);
-  const agora = agoraIso();
-  let novo = e;
-  for (const a of Object.values(e.assinaturas)) {
-    const { transacoes, proximo } = lancamentosVencidos(a, hoje, agora);
-    if (proximo !== a.proximo) {
-      for (const t of transacoes) {
-        // Excluído antes de vencer = caixinha marcada e desmarcada: a conta vence e entra normalmente.
-        const salvo = novo.transacoes[t.id];
-        if (!salvo || salvo.excluido) novo = gravar(novo, 'transacoes', t);
-      }
-      novo = gravar(novo, 'assinaturas', { ...a, proximo, modificado_em: agora });
-    }
-    if (a.excluido) continue;
-    const pago = a.pago_mes;
-    if (pago && pago >= INICIO_ATRASOS && pago <= mesAtual) novo = marcarPaga(novo, a, pago, agora);
-    for (const conta of contasAtrasadas(a, mesAtual, (id) => novo.transacoes[id])) {
-      const t = conta.transacao.paga ? null : passarParaOMes(conta, mesAtual);
-      if (t) novo = gravar(novo, 'transacoes', t);
-    }
-  }
-  return novo;
-}
-
-/** Caixinha desmarcada neste mês: o lançamento volta a ficar em aberto (ou some, se ainda não chegou o dia). */
-function reabrirConta(e: Estado, antes: Assinatura | undefined, depois: Assinatura): Estado {
-  const mes = dataIso().slice(0, 7);
-  if (!antes || !contaPagaNoMes(antes, mes) || contaPagaNoMes(depois, mes)) return e;
-  const agora = agoraIso();
-  const t = e.transacoes[idLancamento(depois, mes)] ?? lancamentoDoMes(depois, mes, agora);
-  if (!t) return e;
-  return gravar(e, 'transacoes', { ...t, paga: false, excluido: !jaLancada(depois, mes), modificado_em: agora });
-}
 
 export function DadosProvider({ children }: { children: ReactNode }) {
   const { sessao, sair } = useAuth();
@@ -292,10 +186,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       const novoId = id ?? Crypto.randomUUID();
       alterar((e) => {
         const registro = { ...dados, id: novoId, excluido: false, modificado_em: agoraIso() } as unknown as Colecoes[K];
-        const novo = gravar(e, col, registro);
-        if (col !== 'assinaturas') return novo;
-        const [antes, depois] = [e.assinaturas[novoId], novo.assinaturas[novoId]];
-        return lancarAssinaturas(reabrirConta(novo, antes, depois));
+        return salvarRegistro(e, col, registro);
       });
       return novoId;
     },
