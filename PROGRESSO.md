@@ -14,6 +14,7 @@ App de finanças pessoais **offline-first** (dados no aparelho + sincronização
 | `versionCode` no código | 17 |
 
 **Pendências**
+- Gerar o APK v17 e criar a Release `v1.0.17`: a cota gratuita do EAS acabou em dezembro e volta em 01/01/2027. Até lá, o APK v16 calcula o saldo pela regra antiga; a PWA já usa a nova.
 - Testar no iPhone se o flash branco da abertura sumiu.
 
 ## 2. Regras do app
