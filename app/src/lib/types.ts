@@ -92,6 +92,6 @@ export interface Colecoes {
 
 export type NomeColecao = keyof Colecoes;
 
-export type RespostaSync = { versao: number; reset: boolean; ignorados: string[] } & {
+export type RespostaSync = { versao: number; reset: boolean; ignorados: string[]; agora?: string } & {
   [K in NomeColecao]?: Colecoes[K][];
 };

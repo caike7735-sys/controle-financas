@@ -1,5 +1,9 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
+import { somarMeses } from '@/lib/assinaturas';
+import { dataIso } from '@/lib/formato';
+import { useDados } from './DadosContext';
+
 interface MesValor {
   ano: number;
   mes: number; // 0-11
@@ -10,17 +14,20 @@ const MesContext = createContext<MesValor | null>(null);
 
 /** Mês selecionado, compartilhado entre Início e Extrato. */
 export function MesProvider({ children }: { children: ReactNode }) {
-  const [atual, setAtual] = useState(() => {
-    const d = new Date();
-    return { ano: d.getFullYear(), mes: d.getMonth() };
-  });
-  const mudarMes = useCallback((delta: number) => {
-    setAtual(({ ano, mes }) => {
-      const d = new Date(ano, mes + delta, 1);
-      return { ano: d.getFullYear(), mes: d.getMonth() };
-    });
-  }, []);
-  const valor = useMemo(() => ({ ...atual, mudarMes }), [atual, mudarMes]);
+  useDados(); // a cada sincronização confere de novo o mês (virada com o app aberto, relógio corrigido)
+  const mesAtual = dataIso().slice(0, 7);
+  const [escolhido, setEscolhido] = useState<string | null>(null); // null = acompanha o mês atual
+  const mudarMes = useCallback(
+    (delta: number) => {
+      setEscolhido((m) => {
+        const novo = somarMeses(m ?? mesAtual, delta);
+        return novo === mesAtual ? null : novo;
+      });
+    },
+    [mesAtual],
+  );
+  const [ano, mes] = (escolhido ?? mesAtual).split('-').map(Number);
+  const valor = useMemo(() => ({ ano, mes: mes - 1, mudarMes }), [ano, mes, mudarMes]);
   return <MesContext.Provider value={valor}>{children}</MesContext.Provider>;
 }
 

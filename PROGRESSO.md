@@ -48,6 +48,7 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 **Fixas**
 - Fixo que só vence no mês seguinte (cadastrado depois do dia dele) aparece como "Começa em…", sem caixinha, e fica fora da previsão, do "falta pagar" e do "X de Y" (`contaNoMes`).
 - Cada fixo gera um lançamento por mês, com ID = UUID v5(fixo, mês): não duplica entre aparelhos.
+- Excluir uma receita fixa apaga também o que não foi recebido (senão contaria como receita extra no saldo).
 - Parcelados: `parcelas` e `parcela_inicio`. Receita "Em partes": 2 a 4 fixos "Nome (nª parte)".
 - `ativa` (antigo "Pausado") continua no banco por causa dos APKs antigos; salvar um fixo pausado o reativa.
 - Na tela, a área se chama **Contas e receitas fixas** (no código: `fixos`/`assinaturas`); as regras ficam em "Como funciona?".
@@ -64,7 +65,7 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 ## 3. Arquitetura
 
 **App** (`app/`): Expo SDK 58, React Native 0.88, TypeScript, Expo Router
-- `src/app/` telas · `src/components/` visuais · `src/contexts/` login, dados e mês · `src/lib/` regras · `tests/` testes das regras (Node puro, sem dependências; `preparar.mjs` troca o que é do React Native).
+- `src/app/` telas · `src/components/` visuais · `src/contexts/` login, dados e mês · `src/lib/` regras · `tests/` testes das regras (Node puro, sem dependências; `preparar.mjs` troca o que é do React Native; `doze-meses.test.ts` simula um ano em dois celulares).
 - `DadosContext`: AsyncStorage (`dados:<usuarioId>`) + fila de pendentes. Sincroniza ao abrir/voltar, a cada 30 s, 0,8 s após alterar e ao reconectar.
 - Token: SecureStore (Android) / localStorage (web).
 - `EXPO_PUBLIC_API_URL` em `app/.env` (hoje aponta para produção); sem ela, API local na porta 8000.
@@ -73,7 +74,11 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 
 **API** (`backend/`): FastAPI, SQLAlchemy 2, Alembic (Python 3.14 local, 3.13 na Vercel)
 - Rotas: `/auth/{registrar,login,me,esqueci-senha,redefinir-senha}`, `POST /sync`, `/health`.
-- Sync: vence o `modificado_em` mais recente; exclusão lógica; `versao` por usuário; `reset=true` recarrega tudo.
+- Sync: vence o `modificado_em` mais recente (hora do servidor: a resposta traz `agora`, o app guarda o `desvio` do relógio e a API trata hora futura como agora); exclusão lógica; `versao` por usuário; `reset=true` recarrega tudo.
+- O lançamento automático das fixas avança `modificado_em` só 1 ms: a caixinha marcada em outro aparelho sempre vence.
+- Caixinha da fixa: se `pago_mes` e o lançamento do mês (`paga`) discordam, vale o lançamento (`conferirCaixinha`). Assim, editar o fixo em outro aparelho não marca nem desmarca nada.
+- "Hoje" e o mês atual (`dataIso`) também seguem a hora do servidor.
+- O token leva uma marca da senha (`pwd`): trocar a senha desconecta os outros aparelhos. Token antigo, sem a marca, vale até expirar.
 - Campo ou lista que o APK antigo não envia nunca é apagado (`icone`, `paga`).
 - As migrações rodam sozinhas quando a API inicia em produção. No SQLite local, coluna nova é adicionada à mão (`create_all` não altera tabelas).
 

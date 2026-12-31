@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 
 import { idLancamento, idsContasFixas } from '../src/lib/assinaturas';
 import { aplicarSync, type Estado, lancarAssinaturas, salvarRegistro, vazio } from '../src/lib/estado';
+import { agoraIso, ajustarRelogio, calcularDesvio } from '../src/lib/formato';
 import { fixosDoMes, totaisDoMes } from '../src/lib/resumos';
 import type { Assinatura, Tipo, Transacao } from '../src/lib/types';
 
@@ -266,5 +267,31 @@ describe('mais de um aparelho', () => {
     const e = aplicarSync(c.e, resposta, enviados);
     assert.deepEqual(e.pendentes.transacoes, [EXTRA]);
     assert.equal(e.transacoes[EXTRA].paga, true);
+  });
+});
+
+describe('relógio do celular errado', () => {
+  const HORA = 3600_000;
+
+  test('celular adiantado ou atrasado usa a hora do servidor', () => {
+    for (const erro of [3 * HORA, -3 * HORA]) {
+      const servidor = new Date(Date.now() - erro).toISOString();
+      ajustarRelogio(calcularDesvio(servidor));
+      const diferenca = new Date(agoraIso()).getTime() - new Date(servidor).getTime();
+      ajustarRelogio(0);
+      assert.ok(Math.abs(diferenca) < 1000);
+    }
+  });
+
+  test('a demora normal da rede não mexe no relógio', () => {
+    assert.equal(calcularDesvio(new Date(Date.now() - 2000).toISOString()), 0);
+  });
+
+  test('editar um registro salvo com hora adiantada ainda vale como a alteração mais nova', () => {
+    const c = new Celular('2026-12-15');
+    c.lancar(EXTRA, 'despesa', '30.00', '2026-12-15');
+    c.e.transacoes[EXTRA].modificado_em = '2026-12-15T15:00:00.000Z';
+    c.marcar(EXTRA); // marcada às 12:00
+    assert.equal(c.e.transacoes[EXTRA].modificado_em, '2026-12-15T15:00:00.001Z');
   });
 });

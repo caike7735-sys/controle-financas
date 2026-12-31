@@ -70,7 +70,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 
 - Os registros usam **UUID gerado no aparelho**, então podem ser criados offline.
 - A sincronização é **incremental** (contador de versão por usuário), com **exclusão lógica**.
-- Em conflito, vence a alteração mais recente.
+- Em conflito, vence a alteração mais recente, pela **hora do servidor**: o app corrige o relógio do aparelho a cada sincronização.
 
 ## 💡 Problemas resolvidos
 

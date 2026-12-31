@@ -8,13 +8,12 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { AppState, Platform } from 'react-native';
 
 import { api, ErroApi } from '@/lib/api';
-import { idLancamento } from '@/lib/assinaturas';
 import {
   aplicarSync,
   COLECOES,
   type Dados,
   type Estado,
-  gravar,
+  excluirRegistro,
   lancarAssinaturas,
   type Listas,
   type MapaGenerico,
@@ -24,7 +23,7 @@ import {
   salvarRegistro,
   vazio,
 } from '@/lib/estado';
-import { agoraIso } from '@/lib/formato';
+import { agoraIso, ajustarRelogio, calcularDesvio } from '@/lib/formato';
 import { lerDados, salvarDados } from '@/lib/storage';
 import type { Categoria, Colecoes, NomeColecao, RespostaSync, Transacao } from '@/lib/types';
 import { useAuth } from './AuthContext';
@@ -78,7 +77,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     if (!usuarioId) return;
     let ativo = true;
     lerDados<Estado>(usuarioId).then((d) => {
-      if (ativo) setEstado(d && d.usuarioId === usuarioId ? normalizar(d) : vazio(usuarioId));
+      if (!ativo) return;
+      if (d?.desvio !== undefined) ajustarRelogio(d.desvio);
+      setEstado(d && d.usuarioId === usuarioId ? normalizar(d) : vazio(usuarioId));
     });
     return () => {
       ativo = false;
@@ -119,7 +120,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
         token: sessao.token,
         corpo: { desde: atual.versao, ...enviados },
       });
-      setEstado((e) => (e && e.usuarioId === atual.usuarioId ? aplicarSync(e, r, enviados) : e));
+      const desvio = r.agora ? calcularDesvio(r.agora) : atual.desvio;
+      if (desvio !== undefined) ajustarRelogio(desvio);
+      setEstado((e) => (e && e.usuarioId === atual.usuarioId ? { ...aplicarSync(e, r, enviados), desvio } : e));
       setStatus('ok');
       lancar = true;
     } catch (erro) {
@@ -195,35 +198,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
 
   const excluir = useCallback(
     (col: NomeColecao, id: string) => {
-      alterar((e) => {
-        const reg = (e[col] as MapaGenerico)[id];
-        if (!reg) return e;
-        const agora = agoraIso();
-        let novo = gravar(e, col, { ...reg, excluido: true, modificado_em: agora } as never);
-        // Exclusões em cascata (o servidor faz o mesmo).
-        if (col === 'categorias') {
-          for (const c of ['transacoes', 'assinaturas'] as const) {
-            for (const r of Object.values(novo[c])) {
-              if (r.categoria_id === id)
-                novo = gravar(novo, c, { ...r, categoria_id: null, modificado_em: agora } as never);
-            }
-          }
-        }
-        // Apagou do extrato uma receita fixa recebida: desmarca a caixinha (senão o app a lançaria de novo).
-        if (col === 'transacoes') {
-          for (const a of Object.values(novo.assinaturas)) {
-            if (!a.excluido && a.pago_mes && idLancamento(a, a.pago_mes) === id)
-              novo = gravar(novo, 'assinaturas', { ...a, pago_mes: null, modificado_em: agora });
-          }
-        }
-        if (col === 'cofres') {
-          for (const m of Object.values(novo.movimentos_cofre)) {
-            if (m.cofre_id === id && !m.excluido)
-              novo = gravar(novo, 'movimentos_cofre', { ...m, excluido: true, modificado_em: agora });
-          }
-        }
-        return novo;
-      });
+      alterar((e) => excluirRegistro(e, col, id));
     },
     [alterar],
   );
