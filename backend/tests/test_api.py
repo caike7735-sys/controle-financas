@@ -1,9 +1,10 @@
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -49,7 +50,7 @@ def test_autenticacao(client):
     assert client.post("/auth/login", json={"email": "Eu@Teste.com", "senha": "senha12345"}).status_code == 200
     assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "errada123"}).status_code == 401
     assert client.post("/auth/login", json={"email": "ninguem@teste.com", "senha": "senha12345"}).status_code == 401
-    assert client.get("/auth/me", headers=h).json()["email"] == "eu@teste.com"
+    assert client.post("/sync", json={"desde": 0}, headers=h).status_code == 200
     assert client.post("/sync", json={"desde": 0}).status_code == 401
     assert client.post("/sync", json={"desde": 0}, headers={"Authorization": "Bearer invalido"}).status_code == 401
 
@@ -294,9 +295,8 @@ def test_esqueci_senha(client, monkeypatch):
     assert r.status_code == 200 and r.json()["access_token"]
     # Trocou a senha: os outros aparelhos são desconectados, este continua.
     novo = {"Authorization": f"Bearer {r.json()['access_token']}"}
-    assert client.get("/auth/me", headers=antigo).status_code == 401
     assert client.post("/sync", json={"desde": 0}, headers=antigo).status_code == 401
-    assert client.get("/auth/me", headers=novo).status_code == 200
+    assert client.post("/sync", json={"desde": 0}, headers=novo).status_code == 200
     # Código é de uso único; senha antiga não entra mais, a nova sim.
     assert client.post("/auth/redefinir-senha", json={**base, "codigo": codigo}).status_code == 400
     assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "senha12345"}).status_code == 401
@@ -399,3 +399,64 @@ def test_relogio_adiantado_nao_vence_conflito(client):
         db.get(models.Transacao, uuid.UUID(tid)).modificado_em = datetime(2099, 1, 1)
         db.commit()
     assert float(enviar("90", agora())["transacoes"][0]["valor"]) == 90
+
+
+def test_dois_aparelhos_sincronizando_juntos_recebem_tudo(tmp_path):
+    """Arquivo de verdade (não memória) e chamadas simultâneas: cada um precisa receber o que o outro enviou."""
+    banco = create_engine(f"sqlite:///{(tmp_path / 'juntos.db').as_posix()}", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(banco)
+    sessao = sessionmaker(bind=banco, autoflush=False)
+
+    def get_test_db():
+        with sessao() as db:
+            yield db
+
+    consultas = []
+    event.listen(banco, "before_cursor_execute", lambda *a: consultas.append(a[2]))
+    app.dependency_overrides[get_db] = get_test_db
+    try:
+        with TestClient(app) as c, ThreadPoolExecutor(2) as pool:
+            h = registrar(c)
+            versoes, recebidos, enviados = [0, 0], [set(), set()], set()
+
+            def sincronizar(i, novos=()):
+                itens = [TRANS | {"id": t, "modificado_em": AGORA} for t in novos]
+                r = c.post("/sync", headers=h, json={"desde": versoes[i], "transacoes": itens})
+                assert r.status_code == 200, r.text
+                versoes[i] = r.json()["versao"]
+                recebidos[i] |= {t["id"] for t in r.json()["transacoes"]}
+
+            for _ in range(20):
+                novos = [str(uuid.uuid4()), str(uuid.uuid4())]
+                enviados |= set(novos)
+                list(pool.map(sincronizar, (0, 1), ([novos[0]], [novos[1]])))
+                sincronizar(0)
+                sincronizar(1)
+            assert recebidos == [enviados, enviados]
+
+            consultas.clear()
+            sincronizar(0)
+            assert len(consultas) == 2, "sem novidade: só o usuário e a versão"
+    finally:
+        app.dependency_overrides.clear()
+        banco.dispose()
+
+
+def test_descricao_longa_nao_trava_a_sincronizacao(client):
+    h = registrar(client)
+    itens = [TRANS | {"id": str(uuid.uuid4()), "descricao": d, "modificado_em": AGORA} for d in ("x" * 207, "Mercado")]
+    r = client.post("/sync", headers=h, json={"desde": 0, "transacoes": itens})
+    assert r.status_code == 200
+    assert sorted(len(t["descricao"]) for t in r.json()["transacoes"]) == [7, 200]
+
+
+def test_falha_no_email_nao_revela_quem_tem_conta(client, monkeypatch):
+    from app.routers import auth
+
+    def falhar(*_):
+        raise OSError("sem e-mail")
+
+    monkeypatch.setattr(auth, "enviar_email", falhar)
+    registrar(client)
+    com, sem = (client.post("/auth/esqueci-senha", json={"email": e}) for e in ("eu@teste.com", "ninguem@teste.com"))
+    assert (com.status_code, com.json()) == (sem.status_code, sem.json()) == (202, com.json())

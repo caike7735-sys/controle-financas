@@ -7,12 +7,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import config, models, schemas
-from ..email import enviar as enviar_email
+from ..email import enviar as enviar_email, smtp_configurado
 from ..database import get_db
 from ..limite import (
     cadastro_por_ip, codigo_por_email, codigo_por_ip, ip_cliente, login_por_conta, login_por_ip, redefinir_por_ip,
 )
-from ..security import criar_token, gerar_hash, get_usuario_atual, verificar_senha
+from ..security import criar_token, gerar_hash, verificar_senha
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
@@ -52,11 +52,6 @@ def login(dados: schemas.LoginIn, request: Request, db: Session = Depends(get_db
     return _token(usuario)
 
 
-@router.get("/me", response_model=schemas.UsuarioOut)
-def eu(usuario: models.Usuario = Depends(get_usuario_atual)):
-    return usuario
-
-
 # ---------- Esqueci a senha ----------
 VALIDADE_CODIGO = timedelta(minutes=15)
 MAX_ERROS_CODIGO = 5
@@ -69,6 +64,10 @@ def esqueci_senha(dados: schemas.EsqueciSenhaIn, request: Request, db: Session =
     email_ = dados.email.lower()
     codigo_por_ip.registrar(db, ip_cliente(request))
     codigo_por_email.registrar(db, email_)
+    if config.PRODUCAO and not smtp_configurado():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Não foi possível enviar o e-mail agora. Tente mais tarde."
+        )
     resposta = {"mensagem": "Se o e-mail estiver cadastrado, você vai receber um código em instantes."}
     usuario = db.scalar(select(models.Usuario).where(models.Usuario.email == email_))
     if not usuario or not usuario.ativo:
@@ -97,10 +96,8 @@ def esqueci_senha(dados: schemas.EsqueciSenhaIn, request: Request, db: Session =
     try:
         enviar_email(usuario.email, f"Seu código: {codigo}", texto, html)
     except Exception:
+        # Mesma resposta: um erro só para contas que existem revelaria quem tem cadastro.
         log.exception("Falha ao enviar o código de senha")
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "Não foi possível enviar o e-mail agora. Tente mais tarde."
-        )
     return resposta
 
 

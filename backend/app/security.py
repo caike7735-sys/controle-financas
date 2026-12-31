@@ -7,7 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import config, models
@@ -69,15 +69,18 @@ def get_usuario_atual(
 
 
 def nova_versao(db: Session, usuario: models.Usuario) -> int:
-    """Incrementa o contador de sincronização do usuário (com lock da linha no Postgres)."""
-    u = db.execute(
-        select(models.Usuario)
+    """Incrementa o contador de sincronização do usuário.
+
+    O próprio banco soma (UPDATE antes de ler) e segura a escrita até o commit: dois aparelhos sincronizando
+    juntos nunca recebem a mesma versão (senão um deixaria de receber as alterações do outro).
+    """
+    db.execute(
+        update(models.Usuario)
         .where(models.Usuario.id == usuario.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).scalar_one()
-    u.versao_sync += 1
-    return u.versao_sync
+        .values(versao_sync=models.Usuario.versao_sync + 1)
+        .execution_options(synchronize_session=False)
+    )
+    return db.scalar(select(models.Usuario.versao_sync).where(models.Usuario.id == usuario.id))
 
 
 def desvincular_categoria(db: Session, usuario_id: UUID, categoria_id: UUID, versao: int) -> None:

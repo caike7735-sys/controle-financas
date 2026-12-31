@@ -4,7 +4,7 @@ from enum import Enum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
 
 
 def _para_utc(dt: datetime) -> datetime:
@@ -15,7 +15,13 @@ def _para_utc(dt: datetime) -> datetime:
 DataHoraUtc = Annotated[datetime, AfterValidator(_para_utc)]
 Nome = Annotated[str, Field(min_length=1, max_length=100)]
 MES = r"^\d{4}-(0[1-9]|1[0-2])$"  # "AAAA-MM"
-Descricao = Annotated[str, Field(min_length=1, max_length=200)]
+# Longa demais é cortada, não recusada: um registro recusado travaria a sincronização inteira do aparelho
+# (o app soma "(1/10)" à descrição do fixo e podia passar do limite).
+Descricao = Annotated[
+    str,
+    BeforeValidator(lambda v: v[:200] if isinstance(v, str) else v),
+    Field(min_length=1, max_length=200),
+]
 Valor = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 
 

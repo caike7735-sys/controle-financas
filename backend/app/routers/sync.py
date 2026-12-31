@@ -127,6 +127,8 @@ def sincronizar(
     desde = 0 if reset else dados.desde
 
     def _mudancas(modelo):
+        if desde == versao_atual:  # nada novo (o caso mais comum): nem consulta as tabelas
+            return []
         return db.scalars(
             select(modelo).where(
                 modelo.usuario_id == usuario.id, modelo.versao > desde, modelo.versao <= versao_atual

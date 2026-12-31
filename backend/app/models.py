@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
 
@@ -57,8 +57,6 @@ class Transacao(Sincronizavel, Base):
     categoria_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("categorias.id", ondelete="SET NULL"), nullable=True
     )
-
-    categoria: Mapped[Categoria | None] = relationship()
 
 
 class Divida(Sincronizavel, Base):
