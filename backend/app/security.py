@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -26,9 +28,19 @@ def verificar_senha(senha: str, senha_hash: str | None) -> bool:
     return _hasher.verify(senha, senha_hash or _HASH_FICTICIO) and senha_hash is not None
 
 
-def criar_token(usuario_id: UUID) -> str:
+def _marca_senha(senha_hash: str) -> str:
+    """Marca da senha atual, posta no token: trocou a senha, os tokens antigos deixam de valer."""
+    return hmac.new(config.JWT_SECRET.encode(), senha_hash.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def criar_token(usuario: models.Usuario) -> str:
     agora = datetime.now(timezone.utc)
-    payload = {"sub": str(usuario_id), "iat": agora, "exp": agora + timedelta(days=config.JWT_EXPIRA_DIAS)}
+    payload = {
+        "sub": str(usuario.id),
+        "iat": agora,
+        "exp": agora + timedelta(days=config.JWT_EXPIRA_DIAS),
+        "pwd": _marca_senha(usuario.senha_hash),
+    }
     return jwt.encode(payload, config.JWT_SECRET, algorithm=ALGORITMO)
 
 
@@ -48,6 +60,10 @@ def get_usuario_atual(
         raise erro
     usuario = db.get(models.Usuario, usuario_id)
     if not usuario or not usuario.ativo:
+        raise erro
+    # Token de antes desta regra não tem a marca: vale até expirar, para não desconectar todo mundo.
+    marca = payload.get("pwd")
+    if marca is not None and not hmac.compare_digest(str(marca), _marca_senha(usuario.senha_hash)):
         raise erro
     return usuario
 

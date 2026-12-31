@@ -19,7 +19,7 @@ router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
 def _token(usuario: models.Usuario) -> schemas.TokenOut:
     return schemas.TokenOut(
-        access_token=criar_token(usuario.id), usuario=schemas.UsuarioOut.model_validate(usuario)
+        access_token=criar_token(usuario), usuario=schemas.UsuarioOut.model_validate(usuario)
     )
 
 

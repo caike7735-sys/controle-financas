@@ -160,3 +160,4 @@ class SyncOut(BaseModel):
     cofres: list[CofreSync] = Field(default_factory=list)
     movimentos_cofre: list[MovimentoCofreSync] = Field(default_factory=list)
     ignorados: list[UUID] = Field(default_factory=list)
+    agora: DataHoraUtc = Field(description="Hora do servidor, para o app corrigir o relógio do aparelho")

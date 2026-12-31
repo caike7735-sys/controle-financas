@@ -6,7 +6,8 @@ Fluxo do app:
    e `desde` = última `versao` recebida.
 3. Aplica localmente o que voltar (upsert por id; `excluido=true` = apagar) e guarda a nova `versao`.
 
-Conflitos: vence o registro com `modificado_em` mais recente.
+Conflitos: vence o registro com `modificado_em` mais recente. A resposta traz a hora do servidor (`agora`)
+para o app corrigir o relógio do aparelho; hora no futuro (relógio adiantado) vale como agora.
 """
 from uuid import UUID
 
@@ -23,7 +24,8 @@ router = APIRouter(prefix="/sync", tags=["Sincronização"])
 
 def _aplicar(db, modelo, item, usuario_id: UUID, versao: int, ignorados: list, campos: dict):
     """Insere/atualiza o registro e devolve-o (None se o ID pertence a outro usuário)."""
-    modificado_em = item.modificado_em.replace(tzinfo=None)
+    agora = models.agora_utc()
+    modificado_em = min(item.modificado_em.replace(tzinfo=None), agora)
     registro = db.get(modelo, item.id)
     if registro is None:
         registro = modelo(
@@ -37,7 +39,8 @@ def _aplicar(db, modelo, item, usuario_id: UUID, versao: int, ignorados: list, c
         ignorados.append(item.id)
         return None
     registro.versao = versao  # garante que o app receba a versão final (mesmo se o servidor vencer)
-    if registro.modificado_em > modificado_em:
+    # <= agora: registro antigo gravado com hora no futuro não pode bloquear novas alterações
+    if modificado_em < registro.modificado_em <= agora:
         return registro  # servidor tem alteração mais recente
     for campo, valor in campos.items():
         setattr(registro, campo, valor)
@@ -140,4 +143,5 @@ def sincronizar(
         cofres=_mudancas(models.Cofre),
         movimentos_cofre=_mudancas(models.MovimentoCofre),
         ignorados=ignorados,
+        agora=models.agora_utc(),
     )

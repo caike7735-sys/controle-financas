@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,6 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app import models
 from app.database import Base, get_db
 from app.main import app
 
@@ -274,7 +276,7 @@ def test_esqueci_senha(client, monkeypatch):
 
     enviados = []
     monkeypatch.setattr(auth, "enviar_email", lambda para, assunto, texto, html=None: enviados.append((para, texto)))
-    registrar(client)
+    antigo = registrar(client)
 
     # Conta inexistente: mesma resposta, nenhum e-mail.
     r = client.post("/auth/esqueci-senha", json={"email": "ninguem@teste.com"})
@@ -290,6 +292,11 @@ def test_esqueci_senha(client, monkeypatch):
     assert client.post("/auth/redefinir-senha", json={**base, "codigo": "12ab"}).status_code == 422
     r = client.post("/auth/redefinir-senha", json={**base, "codigo": codigo})
     assert r.status_code == 200 and r.json()["access_token"]
+    # Trocou a senha: os outros aparelhos são desconectados, este continua.
+    novo = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.get("/auth/me", headers=antigo).status_code == 401
+    assert client.post("/sync", json={"desde": 0}, headers=antigo).status_code == 401
+    assert client.get("/auth/me", headers=novo).status_code == 200
     # Código é de uso único; senha antiga não entra mais, a nova sim.
     assert client.post("/auth/redefinir-senha", json={**base, "codigo": codigo}).status_code == 400
     assert client.post("/auth/login", json={"email": "eu@teste.com", "senha": "senha12345"}).status_code == 401
@@ -366,3 +373,29 @@ def test_transacao_paga_e_apk_antigo_nao_desmarca(client):
     editada = enviar(3, descricao="Plano")  # APK antigo edita sem o campo: continua paga
     assert editada["descricao"] == "Plano" and editada["paga"] is True
     assert enviar(4, paga=False)["paga"] is False
+
+
+def test_relogio_adiantado_nao_vence_conflito(client):
+    h = registrar(client)
+    tid = str(uuid.uuid4())
+
+    def enviar(valor, quando):
+        r = client.post("/sync", headers=h, json={"desde": 0, "transacoes": [
+            TRANS | {"id": tid, "valor": valor, "modificado_em": quando.isoformat()}]})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def agora():
+        return datetime.now(timezone.utc)
+
+    r = enviar("50", agora() + timedelta(hours=3))  # celular 3 h adiantado: vale como agora
+    assert datetime.fromisoformat(r["transacoes"][0]["modificado_em"]) <= agora()
+    assert abs(datetime.fromisoformat(r["agora"]) - agora()) < timedelta(seconds=5)
+    r = enviar("80", agora())  # alteração seguinte, com a hora certa: vence
+    assert float(r["transacoes"][0]["valor"]) == 80
+
+    # registro que já estava no banco com hora no futuro não trava as próximas alterações
+    with TestingSession() as db:
+        db.get(models.Transacao, uuid.UUID(tid)).modificado_em = datetime(2099, 1, 1)
+        db.commit()
+    assert float(enviar("90", agora())["transacoes"][0]["valor"]) == 90
