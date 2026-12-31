@@ -18,8 +18,8 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 | <img src="docs/prints/fixos-receitas.png" width="230" alt="Contas e receitas fixas: receitas"> | <img src="docs/prints/receita-em-partes.png" width="230" alt="Receita fixa em partes"> | <img src="docs/prints/calendario.png" width="230" alt="Calendário para escolher a data"> |
 | **Dívidas** | **Cofres** | **Esqueci a senha** |
 | <img src="docs/prints/dividas.png" width="230" alt="Dívidas"> | <img src="docs/prints/cofres.png" width="230" alt="Cofres"> | <img src="docs/prints/esqueci-senha.png" width="230" alt="Recuperação de senha"> |
-| **Categorias com avatar** | | |
-| <img src="docs/prints/categorias.png" width="230" alt="Categorias: avatares, editar e excluir"> | | |
+| **Categorias com avatar** | **Exportar para planilha** | |
+| <img src="docs/prints/categorias.png" width="230" alt="Categorias: avatares, editar e excluir"> | <img src="docs/prints/exportar.png" width="230" alt="Tela Mais: exportar para planilha"> | |
 
 <sub>Dados fictícios de demonstração.</sub>
 
@@ -39,6 +39,7 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 - **Dívidas:** quem te deve e a quem você deve, com saldo por pessoa.
 - **Cofres:** dinheiro guardado com meta e barra de progresso.
 - **Categorias** com **avatar** (emoji escolhido numa grade), botões de **editar** e **excluir** e cores acessíveis (paleta validada para daltonismo). O avatar aparece também na escolha da categoria ao lançar uma transação ou gasto fixo.
+- **Exportar para planilha** (CSV): o mês atual ou tudo, para Excel ou Google Planilhas, até sem internet.
 - **Tema escuro e claro.**
 - **Offline-first:** tudo funciona sem internet e sincroniza quando a conexão volta.
 - **Esqueci a senha:** código de 6 dígitos enviado por e-mail.
@@ -78,8 +79,11 @@ Um único código em React Native gera o **APK para Android** e o **PWA para iPh
 |---|---|
 | Usar sem internet e em mais de um aparelho | Tudo é salvo primeiro no aparelho; uma fila guarda as alterações e envia quando a conexão volta |
 | Dois aparelhos lançarem a mesma conta do mês | ID determinístico (UUID v5 do mês + conta): os dois geram o mesmo registro, sem duplicar |
+| Dois aparelhos sincronizarem no mesmo instante e um não receber os dados do outro | O próprio banco soma a versão antes de gravar; um teste com chamadas simultâneas garante que nada se perde |
+| Celular com a hora errada vencer um conflito | O app mede a diferença para a hora do servidor e corrige; a API não aceita hora no futuro |
 | APK antigo apagar campos que não conhece | A API só altera os campos opcionais que o app enviou |
 | Publicar uma versão com erro | A Vercel só coloca a versão nova no ar depois que os testes do GitHub Actions passam |
+| Erros que só aparecem com meses de uso | Um teste simula um ano inteiro, dia a dia, em dois celulares, e confere o saldo todo mês |
 | Erros de arredondamento em dinheiro | As somas do app são feitas em centavos inteiros |
 
 ## 📁 Estrutura
@@ -90,7 +94,7 @@ app/                  App React Native (Expo)
   src/components/     Componentes visuais e gráficos
   src/contexts/       Autenticação, dados offline/sync e mês selecionado
   src/lib/            Regras: parcelas, dívidas, cofres, formatação, API
-  tests/              Testes da virada do mês, do saldo e da sincronização
+  tests/              Testes do saldo, da sincronização e da planilha; simulação de 12 meses
   public/             PWA: index.html, manifest e service worker
 backend/              API FastAPI
   app/routers/        auth (login, cadastro, senha) e sync (sincronização)
