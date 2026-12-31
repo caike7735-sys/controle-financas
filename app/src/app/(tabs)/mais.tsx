@@ -1,11 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Cabecalho } from '@/components/Cabecalho';
-import { Chip, cores } from '@/components/ui';
+import { Chip, cores, MensagemErro } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDados } from '@/contexts/DadosContext';
+import { compartilharCsv } from '@/lib/compartilhar';
+import { montarCsv } from '@/lib/exportar';
+import { dataIso } from '@/lib/formato';
 import { temaAtual, trocarTema } from '@/lib/tema';
 
 type NomeIcone = keyof typeof Ionicons.glyphMap;
@@ -34,6 +38,8 @@ export default function Mais() {
           />
         </View>
 
+        <Exportar />
+
         <View style={[s.grupo, s.tema]}>
           <View style={s.linha}>
             <View style={s.icone}>
@@ -61,6 +67,44 @@ export default function Mais() {
           </Text>
         )}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Lançamentos em planilha (CSV): compartilha no celular, baixa no computador. Funciona sem internet. */
+function Exportar() {
+  const { pronto, transacoes, categorias, assinaturas } = useDados();
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function exportar(tudo: boolean) {
+    const hoje = dataIso();
+    const mes = hoje.slice(0, 7);
+    const csv = montarCsv({ transacoes, categorias, assinaturas }, mes, tudo ? null : mes);
+    if (!csv) return setErro(tudo ? 'Nenhum lançamento para exportar' : 'Nenhum lançamento neste mês');
+    setErro(null);
+    try {
+      await compartilharCsv(`financas-${tudo ? `tudo-${hoje}` : mes}.csv`, csv);
+    } catch {
+      setErro('Não foi possível gerar a planilha. Tente de novo');
+    }
+  }
+
+  return (
+    <View style={[s.grupo, s.tema]}>
+      <View style={s.linha}>
+        <View style={s.icone}>
+          <Ionicons name="download-outline" size={20} color={cores.primaria} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.titulo}>Exportar para planilha</Text>
+          <Text style={s.sub}>Receitas e despesas, para Excel ou Google Planilhas</Text>
+        </View>
+      </View>
+      <View style={[s.linha, { marginTop: 10, flexWrap: 'wrap' }]}>
+        <Chip texto="Este mês" ativo={false} onPress={() => pronto && exportar(false)} />
+        <Chip texto="Tudo" ativo={false} onPress={() => pronto && exportar(true)} />
+      </View>
+      <MensagemErro texto={erro} />
     </View>
   );
 }

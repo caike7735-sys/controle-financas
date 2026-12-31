@@ -59,6 +59,7 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 - **Início, cartão das fixas:** "A receber" e "A pagar" mostram quanto falta no mês e o contador "5/6" (inclui as atrasadas); o toque abre a aba certa. O gráfico alterna entre Despesas e Receitas; o centro ("Todo mês") soma todas as fixas, até as que só começam no mês seguinte. "Novo fixo" cria uma conta ou receita fixa.
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia. O filtro Despesas mostra só as extras. Em Todas, as fixas pagas ficam no fim, em "Contas fixas pagas neste mês". Receita fixa não recebida não aparece; apagar do Extrato uma recebida desmarca a caixinha.
 - **Dívidas** (`lib/dividas.ts`): saldo por pessoa. **Cofres** (`lib/cofres.ts`): guardar/retirar, meta opcional.
+- **Mais → Exportar para planilha** (`lib/exportar.ts`): CSV com `;`, vírgula decimal e marca UTF-8 (Excel em português). Celular compartilha, computador baixa (`lib/compartilhar.ts` e `.web.ts`). No Android precisa de APK v17 ou mais novo.
 - **Categorias:** avatar em emoji (`components/AvatarCategoria.tsx`), editar e excluir (toque duplo).
 - **Esqueci a senha:** código de 6 dígitos por e-mail (15 min, 5 erros invalidam). Falha no envio responde igual para qualquer e-mail (não revela quem tem conta). Limites por hora: 3 códigos por e-mail, 10 pedidos e 20 tentativas por IP.
 
