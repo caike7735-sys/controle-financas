@@ -7,7 +7,7 @@ import { CampoComAvatar } from '@/components/AvatarCategoria';
 import { CampoData } from '@/components/CampoData';
 import { Botao, BotaoExcluir, Campo, CampoValor, Carregando, Chip, cores, MensagemErro } from '@/components/ui';
 import { useDados } from '@/contexts/DadosContext';
-import { dataNoMes, numeroParcela, proximaOcorrencia, somarMeses } from '@/lib/assinaturas';
+import { comSufixo, dataNoMes, numeroParcela, proximaOcorrencia, somarMeses } from '@/lib/assinaturas';
 import { centavosParaValor, dataIso, formatarMoeda, paraCentavos } from '@/lib/formato';
 import { voltar } from '@/lib/navegacao';
 import type { Assinatura, Tipo } from '@/lib/types';
@@ -89,7 +89,11 @@ function Formulario({ existente, tipoInicial }: { existente?: Assinatura; tipoIn
     if (parcelado && !parcelasValidas) return setErro('Parcelas: total de 1 a 360 e próxima parcela entre 1 e o total');
     // Em partes: cada parte vira um fixo próprio (com dia, valor e caixinha "recebida").
     const itens = partesAtivas
-      ? partes.map((p, i) => ({ data: p.data, centavos: p.centavos, nome: `${descricao.trim()} (${i + 1}ª parte)` }))
+      ? partes.map((p, i) => ({
+          data: p.data,
+          centavos: p.centavos,
+          nome: comSufixo(descricao.trim(), ` (${i + 1}ª parte)`),
+        }))
       : [{ data, centavos, nome: descricao.trim() }];
     for (const item of itens) {
       const proximo = calcularProximo(item.data);

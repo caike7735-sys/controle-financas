@@ -17,11 +17,18 @@ import { cores, Degrade } from './ui';
 function infoStatus(
   status: StatusSync,
   pendentes: number,
+  falhaGravacao: boolean,
 ): {
   icone: keyof typeof Ionicons.glyphMap;
   texto: string;
   pendente: boolean;
 } {
+  if (falhaGravacao)
+    return {
+      icone: 'warning-outline',
+      texto: 'Não foi possível salvar no aparelho. Libere espaço e não feche o app sem internet',
+      pendente: true,
+    };
   if (status === 'sincronizando')
     return { icone: 'cloud-upload-outline', texto: 'Salvando na nuvem…', pendente: false };
   if (status === 'offline') {
@@ -47,8 +54,8 @@ function infoStatus(
 }
 
 function Nuvem() {
-  const { status, qtdPendentes, sincronizar } = useDados();
-  const info = infoStatus(status, qtdPendentes);
+  const { status, qtdPendentes, falhaGravacao, sincronizar } = useDados();
+  const info = infoStatus(status, qtdPendentes, falhaGravacao);
   return (
     <Pressable
       accessibilityRole="button"

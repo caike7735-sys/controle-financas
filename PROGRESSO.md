@@ -60,7 +60,7 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 - **Extrato:** filtro Todas/Despesas/Receitas, agrupado por dia. O filtro Despesas mostra só as extras. Em Todas, as fixas pagas ficam no fim, em "Contas fixas pagas neste mês". Receita fixa não recebida não aparece; apagar do Extrato uma recebida desmarca a caixinha.
 - **Dívidas** (`lib/dividas.ts`): saldo por pessoa. **Cofres** (`lib/cofres.ts`): guardar/retirar, meta opcional.
 - **Categorias:** avatar em emoji (`components/AvatarCategoria.tsx`), editar e excluir (toque duplo).
-- **Esqueci a senha:** código de 6 dígitos por e-mail (15 min, 5 erros invalidam). Limites por hora: 3 códigos por e-mail, 10 pedidos e 20 tentativas por IP.
+- **Esqueci a senha:** código de 6 dígitos por e-mail (15 min, 5 erros invalidam). Falha no envio responde igual para qualquer e-mail (não revela quem tem conta). Limites por hora: 3 códigos por e-mail, 10 pedidos e 20 tentativas por IP.
 
 ## 3. Arquitetura
 
@@ -73,12 +73,16 @@ Saldo disponível = saldo dos meses anteriores + receitas − despesas **pagas**
 - PWA: `public/sw.js` abre a página salva primeiro; versão nova aparece na abertura seguinte. `scripts/gerar-sw.js` versiona o cache.
 
 **API** (`backend/`): FastAPI, SQLAlchemy 2, Alembic (Python 3.14 local, 3.13 na Vercel)
-- Rotas: `/auth/{registrar,login,me,esqueci-senha,redefinir-senha}`, `POST /sync`, `/health`.
+- Rotas: `/auth/{registrar,login,esqueci-senha,redefinir-senha}`, `POST /sync`, `/health`.
 - Sync: vence o `modificado_em` mais recente (hora do servidor: a resposta traz `agora`, o app guarda o `desvio` do relógio e a API trata hora futura como agora); exclusão lógica; `versao` por usuário; `reset=true` recarrega tudo.
 - O lançamento automático das fixas avança `modificado_em` só 1 ms: a caixinha marcada em outro aparelho sempre vence.
 - Caixinha da fixa: se `pago_mes` e o lançamento do mês (`paga`) discordam, vale o lançamento (`conferirCaixinha`). Assim, editar o fixo em outro aparelho não marca nem desmarca nada.
 - "Hoje" e o mês atual (`dataIso`) também seguem a hora do servidor.
 - O token leva uma marca da senha (`pwd`): trocar a senha desconecta os outros aparelhos. Token antigo, sem a marca, vale até expirar.
+- `versao` é somada pelo próprio banco (UPDATE antes de ler): dois aparelhos juntos nunca recebem a mesma. Sync sem novidade faz só 2 consultas.
+- `REVISAO` (`estado.ts`): aumentar faz cada aparelho baixar tudo de novo uma vez.
+- Descrição acima de 200 letras é cortada, não recusada (recusar travaria o envio inteiro).
+- Falha ao ler o aparelho mostra "Tentar de novo" e não grava por cima; falha ao gravar mostra um aviso na nuvem do cabeçalho.
 - Campo ou lista que o APK antigo não envia nunca é apagado (`icone`, `paga`).
 - As migrações rodam sozinhas quando a API inicia em produção. No SQLite local, coluna nova é adicionada à mão (`create_all` não altera tabelas).
 

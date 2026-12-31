@@ -57,15 +57,26 @@ export function encerrada(a: Assinatura, mes: string): boolean {
   return somarMeses(a.parcela_inicio, a.parcelas - 1) < mes;
 }
 
+const ids = new Map<string, string>(); // calcular o UUID é lento e os mesmos são pedidos a cada tela
+
 /** Id do lançamento de um fixo no mês "AAAA-MM": sempre o mesmo, em qualquer aparelho (UUID v5). */
-export const idLancamento = (a: Assinatura, mes: string) => uuid.v5(mes, a.id);
+export function idLancamento(a: Assinatura, mes: string): string {
+  const chave = a.id + mes;
+  let id = ids.get(chave);
+  if (!id) ids.set(chave, (id = uuid.v5(mes, a.id)));
+  return id;
+}
+
+/** Descrição + complemento sem passar do limite da API (200) nem partir um emoji ao meio. */
+export const comSufixo = (texto: string, sufixo: string) =>
+  texto.slice(0, 200 - sufixo.length).replace(/[\uD800-\uDBFF]$/, '') + sufixo;
 
 /** Monta a transação do extrato para o fixo, na data informada. */
 function montarLancamento(a: Assinatura, data: string, agora: string): Transacao {
   const n = numeroParcela(a, data);
   return {
     id: idLancamento(a, data.slice(0, 7)),
-    descricao: n !== null ? `${a.descricao} (${Math.max(n, 1)}/${a.parcelas})` : a.descricao,
+    descricao: n !== null ? comSufixo(a.descricao, ` (${Math.max(n, 1)}/${a.parcelas})`) : a.descricao,
     valor: a.valor,
     tipo: a.tipo,
     data,
@@ -100,7 +111,7 @@ export function contaNoMes(a: Assinatura, mesAtual: string, obter: (id: string) 
   return !!t && !t.excluido;
 }
 
-const MAX_MESES = 24; // segurança: no máximo 2 anos atrasados por vez
+const MAX_MESES = 24; // segurança: no máximo 2 anos lançados por vez
 
 /**
  * Primeiro mês em que conta não paga passa para o mês seguinte. Antes dele a caixinha "paga" não mexia
@@ -119,14 +130,12 @@ export function mesCurto(mes: string): string {
  * só mexem no saldo quando a caixinha é marcada (a despesa já aparece nas despesas; a receita, não).
  */
 export function idsContasFixas(assinaturas: Assinatura[], mesAtual: string): Set<string> {
-  const ids = new Set<string>();
-  const limite = somarMeses(mesAtual, -MAX_MESES);
-  const inicio = limite > INICIO_ATRASOS ? limite : INICIO_ATRASOS;
+  const fixas = new Set<string>();
   for (const a of assinaturas) {
     if (a.excluido) continue;
-    for (let mes = inicio; mes <= mesAtual; mes = somarMeses(mes, 1)) ids.add(idLancamento(a, mes));
+    for (let mes = INICIO_ATRASOS; mes <= mesAtual; mes = somarMeses(mes, 1)) fixas.add(idLancamento(a, mes));
   }
-  return ids;
+  return fixas;
 }
 
 /** Lançamento de um mês anterior que não foi pago no próprio mês (`transacao.paga` = foi pago depois). */
@@ -146,9 +155,8 @@ export function contasAtrasadas(
   obter: (id: string) => Transacao | undefined,
 ): ContaAtrasada[] {
   if (a.excluido) return [];
-  const limite = somarMeses(mesAtual, -MAX_MESES);
   const lista: ContaAtrasada[] = [];
-  for (let mes = limite > INICIO_ATRASOS ? limite : INICIO_ATRASOS; mes < mesAtual; mes = somarMeses(mes, 1)) {
+  for (let mes = INICIO_ATRASOS; mes < mesAtual; mes = somarMeses(mes, 1)) {
     const transacao = obter(idLancamento(a, mes));
     if (!transacao || transacao.excluido) continue;
     if (!transacao.paga || transacao.data.slice(0, 7) === mesAtual) lista.push({ mes, transacao });
@@ -166,7 +174,7 @@ export function passarParaOMes({ mes, transacao: t }: ContaAtrasada, mesAtual: s
   const aviso = ` · atrasada de ${mesCurto(mes)}`;
   return {
     ...t,
-    descricao: t.descricao.endsWith(aviso) ? t.descricao : t.descricao.slice(0, 200 - aviso.length) + aviso,
+    descricao: t.descricao.endsWith(aviso) ? t.descricao : comSufixo(t.descricao, aviso),
     data: `${mesAtual}-01`,
     modificado_em: new Date(new Date(t.modificado_em).getTime() + 1).toISOString(),
   };

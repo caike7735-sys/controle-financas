@@ -29,7 +29,16 @@ export type Listas = { [K in NomeColecao]: Colecoes[K][] };
 type Pendentes = Record<NomeColecao, string[]>;
 
 /** `desvio`: correção do relógio do aparelho (ms), guardada para valer também offline. */
-export type Estado = Mapas & { usuarioId: string; versao: number; pendentes: Pendentes; desvio?: number };
+export type Estado = Mapas & {
+  usuarioId: string;
+  versao: number;
+  pendentes: Pendentes;
+  desvio?: number;
+  revisao?: number;
+};
+
+/** Aumentar faz todos os aparelhos baixarem tudo de novo, uma vez. 1: recupera o que se perdia em sincronizações simultâneas. */
+const REVISAO = 1;
 
 /** Campos que a tela informa (o resto é preenchido aqui). */
 export type Dados<K extends NomeColecao> = Omit<Colecoes[K], 'id' | 'excluido' | 'modificado_em'>;
@@ -40,6 +49,7 @@ export const porColecao = <T>(fn: () => T) =>
 export const vazio = (usuarioId: string): Estado => ({
   usuarioId,
   versao: 0,
+  revisao: REVISAO,
   ...(porColecao(() => ({})) as Mapas),
   pendentes: porColecao(() => [] as string[]),
 });
@@ -47,7 +57,8 @@ export const vazio = (usuarioId: string): Estado => ({
 /** Completa dados salvos por versões antigas do app (só categorias/transações). */
 export function normalizar(d: Estado): Estado {
   const base = vazio(d.usuarioId);
-  return { ...base, ...d, pendentes: { ...base.pendentes, ...d.pendentes } };
+  const versao = d.revisao === REVISAO ? d.versao : 0; // 0 = recebe tudo; o que está no aparelho continua
+  return { ...base, ...d, versao, revisao: REVISAO, pendentes: { ...base.pendentes, ...d.pendentes } };
 }
 
 const comPendente = (lista: string[], id: string) => (lista.includes(id) ? lista : [...lista, id]);
@@ -97,7 +108,7 @@ function depoisDaAnterior<T extends Registro>(registro: T, anterior: Registro | 
 }
 
 /** Marca o registro como alterado (vai para a fila de sincronização). */
-export function gravar<K extends NomeColecao>(e: Estado, col: K, registro: Colecoes[K]): Estado {
+function gravar<K extends NomeColecao>(e: Estado, col: K, registro: Colecoes[K]): Estado {
   const novo = depoisDaAnterior(registro, (e[col] as MapaGenerico)[registro.id]);
   return {
     ...e,

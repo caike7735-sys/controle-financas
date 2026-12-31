@@ -33,6 +33,11 @@ export type StatusSync = 'ok' | 'sincronizando' | 'offline' | 'erro';
 
 interface DadosValor extends Listas {
   pronto: boolean;
+  /** O aparelho não conseguiu ler os dados salvos: nada é carregado, para não gravar por cima deles. */
+  falhaLeitura: boolean;
+  tentarLer: () => void;
+  /** A última gravação no aparelho falhou (ex.: memória cheia). */
+  falhaGravacao: boolean;
   obterTransacao: (id: string) => Transacao | undefined;
   status: StatusSync;
   qtdPendentes: number;
@@ -53,6 +58,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const usuarioId = sessao?.usuario.id;
   const [estado, setEstado] = useState<Estado | null>(null);
   const [status, setStatus] = useState<StatusSync>('ok');
+  const [falhaLeitura, setFalhaLeitura] = useState(false);
+  const [falhaGravacao, setFalhaGravacao] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const estadoRef = useRef(estado);
   const emAndamento = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,25 +78,39 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     setUsuarioAnterior(usuarioId);
     setEstado(null);
     setStatus('ok');
+    setFalhaLeitura(false);
+    setFalhaGravacao(false);
   }
 
   // Carrega os dados locais do usuário logado.
   useEffect(() => {
     if (!usuarioId) return;
     let ativo = true;
-    lerDados<Estado>(usuarioId).then((d) => {
-      if (!ativo) return;
-      if (d?.desvio !== undefined) ajustarRelogio(d.desvio);
-      setEstado(d && d.usuarioId === usuarioId ? normalizar(d) : vazio(usuarioId));
-    });
+    lerDados<Estado>(usuarioId).then(
+      (d) => {
+        if (!ativo) return;
+        if (d?.desvio !== undefined) ajustarRelogio(d.desvio);
+        setEstado(d && d.usuarioId === usuarioId ? normalizar(d) : vazio(usuarioId));
+      },
+      () => ativo && setFalhaLeitura(true),
+    );
     return () => {
       ativo = false;
     };
-  }, [usuarioId]);
+  }, [usuarioId, tentativa]);
+
+  const tentarLer = useCallback(() => {
+    setFalhaLeitura(false);
+    setTentativa((n) => n + 1);
+  }, []);
 
   // Persiste no aparelho a cada alteração (somente na chave do dono dos dados).
   useEffect(() => {
-    if (estado && estado.usuarioId === usuarioId) salvarDados(estado.usuarioId, estado);
+    if (!estado || estado.usuarioId !== usuarioId) return;
+    salvarDados(estado.usuarioId, estado).then(
+      () => setFalhaGravacao(false),
+      () => setFalhaGravacao(true),
+    );
   }, [estado, usuarioId]);
 
   const agendarSync = useCallback(() => {
@@ -234,6 +256,9 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     return {
       ...listas,
       pronto,
+      falhaLeitura,
+      tentarLer,
+      falhaGravacao,
       obterTransacao: (id) => {
         const t = e?.transacoes[id];
         return t && !t.excluido ? t : undefined;
@@ -248,7 +273,7 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       salvarTransacao: (dados, id) => salvar('transacoes', dados, id),
       excluirTransacao: (id) => excluir('transacoes', id),
     };
-  }, [pronto, estado, status, sincronizar, salvar, excluir, salvarCategoria]);
+  }, [pronto, falhaLeitura, tentarLer, falhaGravacao, estado, status, sincronizar, salvar, excluir, salvarCategoria]);
 
   return <DadosContext.Provider value={valor}>{children}</DadosContext.Provider>;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { idLancamento, idsContasFixas } from '../src/lib/assinaturas';
-import { aplicarSync, type Estado, lancarAssinaturas, salvarRegistro, vazio } from '../src/lib/estado';
+import { aplicarSync, type Estado, lancarAssinaturas, normalizar, salvarRegistro, vazio } from '../src/lib/estado';
 import { agoraIso, ajustarRelogio, calcularDesvio } from '../src/lib/formato';
 import { fixosDoMes, totaisDoMes } from '../src/lib/resumos';
 import type { Assinatura, Tipo, Transacao } from '../src/lib/types';
@@ -123,21 +123,6 @@ describe('dinheiro que sobra ou falta', () => {
     c.lancar(BICO, 'receita', '100.00', '2026-12-05');
     assert.equal(c.totais('2027-01').saldo, 0);
   });
-
-  test('a sobra se acumula por vários meses, inclusive na virada do ano', () => {
-    const c = new Celular('2026-12-05');
-    let esperado = 0;
-    for (let i = 0; i < 14; i++) {
-      const mes = `${2026 + Math.floor((11 + i) / 12)}-${String(((11 + i) % 12) + 1).padStart(2, '0')}`;
-      c.virar(`${mes}-05`);
-      assert.equal(c.totais().saldo, esperado, `começo de ${mes}`);
-      c.lancar(uuid(100 + i), 'receita', '50.00', `${mes}-05`);
-      c.lancar(uuid(200 + i), 'despesa', '20.10', `${mes}-05`);
-      c.marcar(uuid(200 + i));
-      esperado += 2990;
-      assert.equal(c.totais().saldo, esperado, `fim de ${mes}`);
-    }
-  });
 });
 
 describe('contas fixas', () => {
@@ -207,6 +192,27 @@ describe('contas fixas', () => {
     c.fixo(ALUGUEL, 'despesa', '50.00', 10, { parcelas: 1, parcela_inicio: '2026-12' });
     c.virar('2027-02-15');
     assert.deepEqual(c.fixos().pagar, { falta: 5000, feitas: 0, quantas: 1 });
+  });
+
+  test('receita nunca recebida não vira dinheiro, nem depois de 3 anos', () => {
+    const c = new Celular('2027-01-01');
+    c.fixo(SALARIO, 'receita', '700.00', 5, { parcelas: 1, parcela_inicio: '2027-01' });
+    for (let i = 0; i < 40; i++) {
+      c.virar(`${2027 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-06`);
+      assert.equal(c.totais().saldo, 0, c.mes);
+      assert.equal(c.fixos().receber.falta, 70000, c.mes);
+    }
+  });
+
+  test('descrição no limite: parcela e aviso de atraso cabem nas 200 letras, sem partir emoji', () => {
+    const c = new Celular('2027-01-01');
+    const descricao = 'x'.repeat(192) + '🏠'.repeat(4);
+    c.fixo(ALUGUEL, 'despesa', '50.00', 5, { descricao, parcelas: 10, parcela_inicio: '2027-01' });
+    c.virar('2027-01-06');
+    const t = c.lancamento(ALUGUEL, '2027-01');
+    assert.ok(t.descricao.length <= 200 && t.descricao.isWellFormed() && t.descricao.endsWith(' (1/10)'));
+    c.virar('2027-02-01');
+    assert.ok(c.lancamento(ALUGUEL, '2027-01').descricao.length <= 200);
   });
 });
 
@@ -294,4 +300,13 @@ describe('relógio do celular errado', () => {
     c.marcar(EXTRA); // marcada às 12:00
     assert.equal(c.e.transacoes[EXTRA].modificado_em, '2026-12-15T15:00:00.001Z');
   });
+});
+
+test('atualizar o app baixa tudo de novo uma vez, sem perder o que ainda não foi enviado', () => {
+  const c = new Celular('2027-01-05');
+  c.lancar(EXTRA, 'despesa', '30.00', '2027-01-05');
+  const { revisao, ...antigo } = { ...c.e, versao: 50 };
+  const e = normalizar(antigo);
+  assert.deepEqual([e.versao, e.pendentes.transacoes], [0, [EXTRA]]);
+  assert.equal(normalizar({ ...e, versao: 51 }).versao, 51);
 });

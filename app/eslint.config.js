@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Scripts de build rodam no Node.
+    files: ['scripts/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
 ]);
