@@ -3,18 +3,18 @@
 App de finanças pessoais **offline-first** (dados no aparelho + sincronização). Um só código em React Native (Expo):
 **Android** pelo APK e **iPhone** pela PWA. Cada pessoa tem login próprio e só vê os próprios dados.
 
-## 1. Situação atual (2026-12-28)
+## 1. Situação atual (2027-01-01)
 
 | Item | Situação |
 |---|---|
 | PWA | https://controle-financas-gules.vercel.app |
 | API | https://controle-financas-api.vercel.app (banco Turso) |
 | Repositório | github.com/caike7735-sys/controle-financas (público, MIT) |
-| Última Release do APK | v16 (`v1.0.16`) |
+| Última Release do APK | v17 (`v1.0.17`) |
 | `versionCode` no código | 17 |
 
 **Pendências**
-- Gerar o APK v17 e criar a Release `v1.0.17`: a cota gratuita do EAS acabou em dezembro e volta em 01/01/2027. Até lá, o APK v16 calcula o saldo pela regra antiga; a PWA já usa a nova.
+- Testar o APK v17 no celular, principalmente **Mais → Exportar para planilha**.
 - Testar no iPhone se o flash branco da abertura sumiu.
 
 ## 2. Regras do app
@@ -128,6 +128,7 @@ Os arquivos ficam nas [Releases](https://github.com/caike7735-sys/controle-finan
 
 | Versão | Commit | Novidades |
 |---|---|---|
+| v17 | `ef84f98` | Exportar para planilha, nova regra do saldo, Início simplificado, sincronização pela hora do servidor |
 | v16 | `ea5d971` | Caixinhas mexem no saldo, atrasadas passam de mês, saldo previsto, telas mais limpas |
 | v14 | `ac09dfb` | Nova tela de abertura (aprovada no Android) |
 | v13 | `d56c5b2` | Gráfico por categoria, avatar nos fixos, sem "Pausado", 66 avatares |
